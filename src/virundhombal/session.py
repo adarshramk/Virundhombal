@@ -210,13 +210,24 @@ class Session:
                     )
         return options
 
+    def continue_step(self, option):
+        from .continuation import independent
+
+        check(
+            independent(self).get(option.row.task_id) == option,
+            "Stale or invalid continuation",
+        )
+        self.send("CONTINUATION_STARTED", option.row.task_id)
+
     def batch(self, events):
         """Commit simultaneous facts together before any dispatch decision."""
         check(
             events
             and len({e.at for e in events}) == 1
             and all(
-                e.kind not in ("TASK_STARTED", "SCHEDULE_ACCEPTED") for e in events
+                e.kind
+                not in ("TASK_STARTED", "CONTINUATION_STARTED", "SCHEDULE_ACCEPTED")
+                for e in events
             ),
             "Expected simultaneous facts",
         )
@@ -358,6 +369,15 @@ class Session:
                 e.seconds if e.choice == "resume" else self.graph.tasks[k].duration
             )
             del self.interrupted[k]
+            self.dirty = True
+            return
+        if kind == "CONTINUATION_STARTED":
+            from .continuation import independent
+
+            check(e.at == self.events[-1].at, "Refresh continuation at current time")
+            option = independent(self).get(k)
+            check(option is not None, "No safe independent continuation")
+            self.running[k] = option.row
             self.dirty = True
             return
         if kind == "TASK_STARTED":

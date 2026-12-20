@@ -2,6 +2,17 @@
 
 Your recipes. Your kitchen. Perfectly timed.
 
+## Milestone 3
+
+After syncing the environment below, compare forward and backward plans, inspect live disruption scenarios and measure local performance.
+
+```powershell
+uv run --locked python -m virundhombal.examples.optimization_demo
+uv run --locked python -m virundhombal.examples.optimization_demo --json
+```
+
+Use `--scenarios` or `--performance` to run either section separately. See the [optimization guide](docs/ADVANCED_OPTIMIZATION.md), [freshness model](docs/FRESHNESS_MODEL.md), [kitchen insights](docs/KITCHEN_INSIGHTS.md), [scenario results](docs/MILESTONE_3_RESULTS.md) and [timing measurements](docs/PERFORMANCE_BENCHMARKS.md).
+
 ## Milestone 2
 
 Run the event-driven recovery scenarios from PowerShell after syncing the environment below.

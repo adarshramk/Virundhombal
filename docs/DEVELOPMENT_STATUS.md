@@ -1,4 +1,10 @@
-# Milestone 2
+# Milestone 3
+
+Implemented standalone pre-cooking optimization, backward placement, configurable freshness and rest preferences, course deadlines, optional kitchen comparisons and structured evidence. Live recovery now exposes conditional forecasts and explicitly accepted independent work during blockage. See [results](MILESTONE_3_RESULTS.md) and [benchmarks](PERFORMANCE_BENCHMARKS.md).
+
+The suite has 74 tests including 30 randomized optimization cases in addition to the earlier static and recovery trials. API integration, UI work, persistence and deployment remain outside this milestone.
+
+## Milestone 2 checkpoint
 
 The local session service now supports independent timers, progress confirmation, interruption decisions, cook availability, adaptive allowances and versioned JSON replay. Recovery previews are validated before selection and accepted separately from facts. See [recovery assumptions](DYNAMIC_RECOVERY.md) and [computed scenarios](MILESTONE_2_RESULTS.md).
 

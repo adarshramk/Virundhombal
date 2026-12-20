@@ -1,5 +1,17 @@
 # JSON contracts v1
 
+## Milestone 3 compatibility
+
+Recipe.freshness_window remains optional. No fields were added to existing v1 records. Pass planning settings separately, keyed by recipe instance. For example, decode this record with loads(Preference, raw) from the contracts module using Preference from optimization.
+
+```json
+{"schema_version":1,"serving":47700,"deadline":47700,"window":600,"weight":2,"rest":120,"enabled":true}
+```
+
+Course deadlines map course names to integer absolute seconds. Breaks map unit IDs to ordered pairs of integer start and end seconds. The optimization demo JSON is a reporting projection. Use Session.export for replay.
+
+The forecast wrapper adds status, intervention, assumptions, reasons and independent options around an unchanged RecoveryProposal. CONTINUATION_STARTED targets a task key at the current logical timestamp and revision. The service reconstructs its immediate allocation deterministically. Clients should pass the selected option to Session.continue_step and refresh after every change.
+
 Use virundhombal.contracts.dumps(record) and loads(RecordType, raw). Every dataclass object carries integer schema_version 1. Arrays represent tuples. Maps use string keys. Enums encode their string values. All fields including defaults are emitted and required. Missing fields, unknown fields, wrong primitive types and unsupported nested versions fail decoding. Domain rules and session transitions run at construction or application. Use Session.restore to validate a session event stream. The enclosing route or caller selects the record type.
 
 All timestamps share an integer seconds timeline. Durations, offsets and buffers use seconds. minutes(5) returns 300. Keep IDs stable when editing names or amounts. Assign a distinct recipe instance ID to repeated dishes and update the owning recipe_id on every step. Dependency IDs are local. A scheduled key joins instance and step with a slash. A session owns a serialized recipe snapshot and a separate graph with read-only equipment counts.
