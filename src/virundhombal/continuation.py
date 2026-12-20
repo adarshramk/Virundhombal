@@ -39,7 +39,10 @@ def validate_step(s, row):
                 u in s.units[kind]
                 and u not in s.offline
                 and u not in s.resources.occupied
-                and u not in s.breaks,
+                and u not in s.breaks
+                and all(
+                    row.finish <= a or row.start >= b for a, b in s.calendar.get(u, ())
+                ),
                 "Unavailable unit",
             )
 
@@ -59,7 +62,15 @@ def independent(s):
             continue
         allocation = {}
         for kind, n in t.demand.items():
-            free = tuple(u for u in s.units[kind] if u not in blocked)
+            free = tuple(
+                u
+                for u in s.units[kind]
+                if u not in blocked
+                and all(
+                    s.now + s.remaining[key] <= a or s.now >= b
+                    for a, b in s.calendar.get(u, ())
+                )
+            )
             if len(free) < n:
                 break
             allocation[kind] = free[:n]

@@ -23,17 +23,30 @@ def adjust(rows, graph, transition):
     return result
 
 
-def budget(session, end):
+def budget(session, end, dishes=None):
     raw = session.raw
-    adjusted = max(r.finish for r in session.original.values()) - session.kitchen.start
-    reserve = session.buffers.reserve(adjusted)
+    adjusted = max(r.finish for r in session.original.values()) - session.planned_start
+    reserve = (
+        session.buffers.reserve(adjusted)
+        if session.reserve is None
+        else session.reserve
+    )
     slack = session.deadline - end
+    if dishes and session.preferences:
+        slack = min(
+            (p.deadline if p.deadline is not None else session.deadline)
+            - dishes[rid]
+            - p.rest
+            for rid, p in session.preferences.items()
+        )
     left = min(reserve, max(0, slack))
     return {
         "raw": raw,
         "adjusted": adjusted,
         "recommended": reserve,
-        "recommended_start": session.deadline - adjusted - reserve,
+        "recommended_start": session.planned_start
+        if session.plan_id
+        else session.deadline - adjusted - reserve,
         "completion": end,
         "deadline": session.deadline,
         "slack": slack,

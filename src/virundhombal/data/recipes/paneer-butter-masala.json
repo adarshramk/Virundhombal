@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "tamil": "பனீர் பட்டர் மசாலா",
+  "description": "Paneer in a smooth buttery tomato sauce",
+  "category": "side",
+  "cuisine": "Indian",
+  "illustration": "paneer-butter-masala",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "paneer-butter-masala",
+    "name": "Paneer Butter Masala",
+    "course": "side",
+    "base_servings": 4,
+    "priority": 1,
+    "freshness_window": 1200,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "paneer",
+        "unit": "g",
+        "quantity": 250,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "tomato",
+        "unit": "piece",
+        "quantity": 3,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "onion",
+        "unit": "piece",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "butter",
+        "unit": "tbsp",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "garam masala",
+        "unit": "tsp",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "cream",
+        "unit": "tbsp",
+        "quantity": 3,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "paneer-butter-masala",
+        "name": "Chop onion and tomatoes",
+        "description": "Chop onion and tomatoes.",
+        "duration": 360,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "paneer-butter-masala",
+        "name": "Soften onion and tomato in butter with spices",
+        "description": "Soften onion and tomato in butter with spices.",
+        "duration": 600,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "1"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "paneer-butter-masala",
+        "name": "Cube the paneer",
+        "description": "Cube the paneer.",
+        "duration": 240,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "paneer-butter-masala",
+        "name": "Mash tomatoes into a thick sauce",
+        "description": "Mash tomatoes into a thick sauce.",
+        "duration": 240,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "2"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "5",
+        "recipe_id": "paneer-butter-masala",
+        "name": "Fold in paneer and cream and stir gently over low heat",
+        "description": "Fold in paneer and cream and stir gently over low heat.",
+        "duration": 360,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "3",
+          "4"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      }
+    ]
+  }
+}

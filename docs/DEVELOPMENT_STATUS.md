@@ -1,4 +1,12 @@
-# Milestone 3
+# Milestone 4
+
+The local v1 HTTP API and direct Lambda adapter share planning, recipe validation and stateless session services. The twelve bundled recipes are editable estimates. Accepted optimized assignments survive session creation and replay. See [local results](MILESTONE_4_RESULTS.md) and [integration steps](FRONTEND_INTEGRATION.md).
+
+The adapter was tested with local HTTP API v2 events. No cloud deployment, frontend implementation, authentication or database has been added.
+
+All 122 tests passed, including 48 API tests and the original 74 regressions. All three earlier demo reports were reproduced. The local wheel contained twelve recipe JSON resources.
+
+## Milestone 3 checkpoint
 
 Implemented standalone pre-cooking optimization, backward placement, configurable freshness and rest preferences, course deadlines, optional kitchen comparisons and structured evidence. Live recovery now exposes conditional forecasts and explicitly accepted independent work during blockage. See [results](MILESTONE_3_RESULTS.md) and [benchmarks](PERFORMANCE_BENCHMARKS.md).
 

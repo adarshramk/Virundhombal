@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "tamil": "வெள்ளரிக்காய் தயிர் பச்சடி",
+  "description": "Cool yogurt with cucumber and mint",
+  "category": "side",
+  "cuisine": "Indian",
+  "illustration": "cucumber-raita",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "cucumber-raita",
+    "name": "Cucumber Raita",
+    "course": "side",
+    "base_servings": 4,
+    "priority": 1,
+    "freshness_window": 900,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "cucumber",
+        "unit": "piece",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "yogurt",
+        "unit": "cup",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "mint",
+        "unit": "tbsp",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "ground cumin",
+        "unit": "tsp",
+        "quantity": 0.5,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "cucumber-raita",
+        "name": "Dice cucumber finely",
+        "description": "Dice cucumber finely.",
+        "duration": 240,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "cucumber-raita",
+        "name": "Whisk yogurt with ground cumin",
+        "description": "Whisk yogurt with ground cumin.",
+        "duration": 120,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "cucumber-raita",
+        "name": "Chop mint and fold everything together",
+        "description": "Chop mint and fold everything together.",
+        "duration": 180,
+        "equipment": {},
+        "dependencies": [
+          "1",
+          "2"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      }
+    ]
+  }
+}

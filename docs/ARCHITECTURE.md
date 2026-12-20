@@ -15,6 +15,12 @@ contracts.py encodes v1 records. session.py applies logical events atomically. r
 
 optimization.py wraps the unchanged static scheduler with deadline and preference scoring, backward placement and bounded refinement. It reuses the original validator and checks calendars and handoffs separately. insights.py derives evidence from scheduled intervals and runs optional configuration comparisons. The application chooses between pre-cooking optimization and live event recovery. They share domain objects without sharing mutable planning state.
 
+## HTTP integration
+
+api/local_server.py and api/lambda_handler.py normalize requests into the same api/router.py. The router handles JSON, CORS, errors and response metadata. services/recipes.py loads bundled resources and validates custom inputs. services/planning.py calls the existing optimizer and checks accepted plans. services/sessions.py replays each client-owned snapshot using the session engine. The HTTP path supplies independently validated optimized rows directly to Session. Existing Python callers without accepted rows retain legacy behavior.
+
+The planning snapshot contains recipe instances stripped of ingredients, preferences, mode, calendars, reserve and unit assignments. No live user state survives a request. Start validates constraints without optimizing a second time. Recovery ranks future work against recorded facts, dish deadlines, rest, freshness and availability. A client decision is revalidated against the replayed revision before commitment.
+
 ## Future boundaries
 
 A vanilla HTML, CSS and JavaScript client hosted on AWS Amplify will keep recipes in browser IndexedDB. A thin Amazon API Gateway HTTP API and AWS Lambda adapter will translate versioned JSON to domain objects and return validated plans. Keep network handling, persistence and CloudWatch monitoring outside the engine. Use AWS SAM for infrastructure in us-east-1. No cloud setup is required today.

@@ -2,6 +2,19 @@
 
 Your recipes. Your kitchen. Perfectly timed.
 
+## Milestone 4 HTTP backend
+
+From a clean checkout with uv available, run these PowerShell commands.
+
+```powershell
+uv sync --locked --python 3.12
+uv run --locked python -m virundhombal.api.local_server
+```
+
+Open http://127.0.0.1:8000/api/v1/health or follow the [PowerShell walkthrough](docs/API_EXAMPLES.md). Stop with Ctrl+C. The self-contained HTTP demo runs with `uv run --locked python -m virundhombal.examples.api_demo`.
+
+Read the [API reference](docs/API_REFERENCE.md), [recipe format](docs/RECIPE_FORMAT.md), [local development guide](docs/LOCAL_DEVELOPMENT.md), [frontend integration map](docs/FRONTEND_INTEGRATION.md) and [measured local results](docs/MILESTONE_4_RESULTS.md).
+
 ## Milestone 3
 
 After syncing the environment below, compare forward and backward plans, inspect live disruption scenarios and measure local performance.

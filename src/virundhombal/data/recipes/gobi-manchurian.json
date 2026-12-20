@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "tamil": "கோபி மஞ்சூரியன்",
+  "description": "Cauliflower tossed in a tangy scallion glaze",
+  "category": "starter",
+  "cuisine": "Indo-Chinese",
+  "illustration": "gobi-manchurian",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "gobi-manchurian",
+    "name": "Gobi Manchurian",
+    "course": "starter",
+    "base_servings": 4,
+    "priority": 1,
+    "freshness_window": 600,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "cauliflower",
+        "unit": "piece",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "cornflour",
+        "unit": "tbsp",
+        "quantity": 4,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "soy sauce",
+        "unit": "tbsp",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "vinegar",
+        "unit": "tbsp",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "scallion",
+        "unit": "piece",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "oil",
+        "unit": "tbsp",
+        "quantity": 3,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "water",
+        "unit": "tbsp",
+        "quantity": 3,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "gobi-manchurian",
+        "name": "Separate cauliflower and coat with cornflour and water",
+        "description": "Separate cauliflower and coat with cornflour and water.",
+        "duration": 480,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "gobi-manchurian",
+        "name": "Pan fry florets in oil turning until crisp",
+        "description": "Pan fry florets in oil turning until crisp.",
+        "duration": 840,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "1"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "gobi-manchurian",
+        "name": "Slice scallions and mix soy with vinegar",
+        "description": "Slice scallions and mix soy with vinegar.",
+        "duration": 240,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "gobi-manchurian",
+        "name": "Toss florets in glaze and scatter scallions",
+        "description": "Toss florets in glaze and scatter scallions.",
+        "duration": 180,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "2",
+          "3"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      }
+    ]
+  }
+}

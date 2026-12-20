@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "tamil": "பால் பாயசம்",
+  "description": "Creamy rice pudding with cardamom",
+  "category": "dessert",
+  "cuisine": "Indian",
+  "illustration": "paal-payasam",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "paal-payasam",
+    "name": "Paal Payasam",
+    "course": "dessert",
+    "base_servings": 4,
+    "priority": 1,
+    "freshness_window": 1800,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "milk",
+        "unit": "cup",
+        "quantity": 4,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "rice",
+        "unit": "cup",
+        "quantity": 0.25,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "sugar",
+        "unit": "cup",
+        "quantity": 0.5,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "cardamom",
+        "unit": "tsp",
+        "quantity": 0.5,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "paal-payasam",
+        "name": "Rinse rice and drain",
+        "description": "Rinse rice and drain.",
+        "duration": 180,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "paal-payasam",
+        "name": "Warm milk slowly while stirring",
+        "description": "Warm milk slowly while stirring.",
+        "duration": 360,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "paal-payasam",
+        "name": "Add rice and stir frequently over low heat until soft",
+        "description": "Add rice and stir frequently over low heat until soft.",
+        "duration": 1500,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "1",
+          "2"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "paal-payasam",
+        "name": "Dissolve sugar and stir through cardamom",
+        "description": "Dissolve sugar and stir through cardamom.",
+        "duration": 240,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "3"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "5",
+        "recipe_id": "paal-payasam",
+        "name": "Rest before portioning",
+        "description": "Rest before portioning.",
+        "duration": 300,
+        "equipment": {},
+        "dependencies": [
+          "4"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      }
+    ]
+  }
+}

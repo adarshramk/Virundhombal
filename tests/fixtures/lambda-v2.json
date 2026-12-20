@@ -1,0 +1,9 @@
+{
+ "version":"2.0",
+ "routeKey":"GET /api/v1/recipes",
+ "rawPath":"/api/v1/recipes",
+ "rawQueryString":"category=dessert",
+ "requestContext":{"requestId":"local-fixture","http":{"method":"GET","path":"/api/v1/recipes","protocol":"HTTP/1.1","sourceIp":"127.0.0.1"}},
+ "headers":{"accept":"application/json","origin":"http://localhost:8000"},
+ "isBase64Encoded":false
+}

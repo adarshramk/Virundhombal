@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "tamil": "தக்காளி சூப்",
+  "description": "Silky crushed tomato soup with pepper",
+  "category": "starter",
+  "cuisine": "Indian",
+  "illustration": "tomato-soup",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "tomato-soup",
+    "name": "Tomato Soup",
+    "course": "starter",
+    "base_servings": 4,
+    "priority": 1,
+    "freshness_window": 900,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "tomato",
+        "unit": "piece",
+        "quantity": 5,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "onion",
+        "unit": "piece",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "butter",
+        "unit": "tbsp",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "water",
+        "unit": "cup",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "pepper",
+        "unit": "tsp",
+        "quantity": 0.5,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "tomato-soup",
+        "name": "Chop onion and tomatoes",
+        "description": "Chop onion and tomatoes.",
+        "duration": 360,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "tomato-soup",
+        "name": "Soften onion in butter then stir in tomatoes and water",
+        "description": "Soften onion in butter then stir in tomatoes and water.",
+        "duration": 480,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "1"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "tomato-soup",
+        "name": "Simmer gently until soft",
+        "description": "Simmer gently until soft.",
+        "duration": 720,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "2"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "tomato-soup",
+        "name": "Press through a sieve and season with pepper",
+        "description": "Press through a sieve and season with pepper.",
+        "duration": 360,
+        "equipment": {},
+        "dependencies": [
+          "3"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "5",
+        "recipe_id": "tomato-soup",
+        "name": "Warm the strained soup while stirring",
+        "description": "Warm the strained soup while stirring.",
+        "duration": 180,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "4"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      }
+    ]
+  }
+}

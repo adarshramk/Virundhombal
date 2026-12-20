@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "tamil": "கேரட் அல்வா",
+  "description": "Grated carrots slowly reduced with milk",
+  "category": "dessert",
+  "cuisine": "Indian",
+  "illustration": "carrot-halwa",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "carrot-halwa",
+    "name": "Carrot Halwa",
+    "course": "dessert",
+    "base_servings": 4,
+    "priority": 1,
+    "freshness_window": 2700,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "carrot",
+        "unit": "piece",
+        "quantity": 4,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "milk",
+        "unit": "cup",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "sugar",
+        "unit": "cup",
+        "quantity": 0.5,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "ghee",
+        "unit": "tbsp",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "cashews",
+        "unit": "tbsp",
+        "quantity": 1,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "carrot-halwa",
+        "name": "Grate peeled carrots",
+        "description": "Grate peeled carrots.",
+        "duration": 480,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "carrot-halwa",
+        "name": "Toast cashews in ghee and set aside",
+        "description": "Toast cashews in ghee and set aside.",
+        "duration": 180,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "carrot-halwa",
+        "name": "Stir carrots into the ghee and pour in milk",
+        "description": "Stir carrots into the ghee and pour in milk.",
+        "duration": 300,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "1",
+          "2"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "carrot-halwa",
+        "name": "Stir regularly while reducing the milk",
+        "description": "Stir regularly while reducing the milk.",
+        "duration": 1200,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "3"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "5",
+        "recipe_id": "carrot-halwa",
+        "name": "Add sugar and fold until glossy then top with cashews",
+        "description": "Add sugar and fold until glossy then top with cashews.",
+        "duration": 360,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "4"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      }
+    ]
+  }
+}

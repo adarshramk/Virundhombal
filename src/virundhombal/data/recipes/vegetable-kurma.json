@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "tamil": "காய்கறி குருமா",
+  "description": "Coconut gravy with mixed vegetables",
+  "category": "side",
+  "cuisine": "Indian",
+  "illustration": "vegetable-kurma",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "vegetable-kurma",
+    "name": "Vegetable Kurma",
+    "course": "side",
+    "base_servings": 4,
+    "priority": 1,
+    "freshness_window": 1200,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "mixed vegetables",
+        "unit": "cup",
+        "quantity": 3,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "coconut milk",
+        "unit": "cup",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "fennel",
+        "unit": "tsp",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "onion",
+        "unit": "piece",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "oil",
+        "unit": "tbsp",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "water",
+        "unit": "cup",
+        "quantity": 1,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "vegetable-kurma",
+        "name": "Cut onion and vegetables into small pieces",
+        "description": "Cut onion and vegetables into small pieces.",
+        "duration": 480,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "vegetable-kurma",
+        "name": "Toast fennel and soften onion in oil",
+        "description": "Toast fennel and soften onion in oil.",
+        "duration": 300,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "1"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "vegetable-kurma",
+        "name": "Add vegetables and water and bring to a simmer",
+        "description": "Add vegetables and water and bring to a simmer.",
+        "duration": 240,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "2"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "vegetable-kurma",
+        "name": "Let vegetables soften covered",
+        "description": "Let vegetables soften covered.",
+        "duration": 720,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "3"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "5",
+        "recipe_id": "vegetable-kurma",
+        "name": "Stir through coconut milk over gentle heat",
+        "description": "Stir through coconut milk over gentle heat.",
+        "duration": 240,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "4"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      }
+    ]
+  }
+}

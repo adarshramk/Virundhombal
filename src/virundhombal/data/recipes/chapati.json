@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "tamil": "சப்பாத்தி",
+  "description": "Soft whole wheat flatbreads",
+  "category": "main",
+  "cuisine": "Indian",
+  "illustration": "chapati",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "chapati",
+    "name": "Chapati",
+    "course": "main",
+    "base_servings": 4,
+    "priority": 2,
+    "freshness_window": 300,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "whole wheat flour",
+        "unit": "cup",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "water",
+        "unit": "cup",
+        "quantity": 0.75,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "oil",
+        "unit": "tbsp",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "salt",
+        "unit": "tsp",
+        "quantity": 0.5,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "chapati",
+        "name": "Combine flour salt oil and water then knead until smooth",
+        "description": "Combine flour salt oil and water then knead until smooth.",
+        "duration": 480,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "chapati",
+        "name": "Rest dough under a cloth",
+        "description": "Rest dough under a cloth.",
+        "duration": 900,
+        "equipment": {},
+        "dependencies": [
+          "1"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "chapati",
+        "name": "Divide into balls and roll thin rounds",
+        "description": "Divide into balls and roll thin rounds.",
+        "duration": 600,
+        "equipment": {},
+        "dependencies": [
+          "2"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "chapati",
+        "name": "Turn each flatbread on a hot skillet until puffed and speckled",
+        "description": "Turn each flatbread on a hot skillet until puffed and speckled.",
+        "duration": 720,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "3"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      }
+    ]
+  }
+}

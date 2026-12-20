@@ -6,6 +6,7 @@ from hashlib import sha256
 from .buffers import budget
 from .contracts import RecoveryProposal, RecoveryRequest, dumps
 from .models import ScheduledTask, check
+from .optimization import Preference, freshness
 
 COURSES = ("main", "side", "starter", "dessert", "optional")
 
@@ -72,6 +73,14 @@ def generate(s, request, mode):
                     u not in s.offline and free.get(u, 0) <= start for u in preferred
                 ):
                     allocation[kind] = preferred
+            for a, b in sorted(
+                slot
+                for group in allocation.values()
+                for u in group
+                for slot in s.calendar.get(u, ())
+            ):
+                if start < b and start + s.remaining[key] > a:
+                    start = b
             course = s.graph.recipes[task.recipe_id].course
             priority = {
                 "chain": -s.graph.chain[key],
@@ -124,6 +133,14 @@ def validate_recovery(s, rows, request):
                 check(uid in s.units[kind], "Unknown unit")
                 if key in s.done:
                     continue
+                if key not in s.running:
+                    check(
+                        all(
+                            row.finish <= a or row.start >= b
+                            for a, b in s.calendar.get(uid, ())
+                        ),
+                        "Calendar collision",
+                    )
                 check(
                     uid not in s.offline
                     and row.start >= s.breaks.get(uid, 0)
@@ -165,7 +182,16 @@ def evaluate(s, rows, req):
         if old.allocations != r.allocations:
             changes[key] = r.allocations
     end = max(dishes.values())
-    late = [rid for rid, t in dishes.items() if t > s.deadline]
+    quality = {
+        rid: freshness(
+            s.graph.recipes[rid],
+            s.preferences.get(rid, Preference(enabled=False)),
+            t,
+            s.deadline,
+        )
+        for rid, t in dishes.items()
+    }
+    late = [rid for rid, d in quality.items() if d["late"]]
     mandatory = [
         rid
         for rid in late
@@ -174,9 +200,14 @@ def evaluate(s, rows, req):
     violations = tuple(
         sum(s.graph.recipes[r].course == c for r in mandatory) for c in COURSES
     )
-    delay = sum(dishes[r] - s.deadline for r in mandatory)
+    delay = sum(quality[r]["late"] for r in mandatory)
     cost = (imminent, len(changes), len(moved), distance)
-    score = (violations, delay, (end, *cost) if req.accelerated else (*cost, end))
+    penalty = sum(d["weighted"] for d in quality.values())
+    score = (
+        violations,
+        delay,
+        (end, *cost, penalty) if req.accelerated else (penalty, *cost, end),
+    )
     metrics = {
         "imminent": imminent,
         "changed": len(moved),
@@ -209,7 +240,10 @@ def preview(s, request=None):
             and request.break_until > s.now,
             "Invalid break",
         )
-    pid = sha256(dumps([s.export(), request]).encode()).hexdigest()[:24]
+    identity = (
+        [s.plan_id, s.id, s.events, request] if s.plan_id else [s.export(), request]
+    )
+    pid = sha256(dumps(identity).encode()).hexdigest()[:24]
     trigger = s.events[-1] if s.events else None
     blocked = unavailable(s)
     alternatives = ("together", "split dessert", "accelerate")
@@ -274,8 +308,11 @@ def preview(s, request=None):
             f"{key} starts at {rows[key].start} instead of {s.current[key].start} with {rows[key].allocations}"
         )
     for rid, t in dishes.items():
-        if t > s.deadline:
-            notes.append(f"{s.graph.recipes[rid].name} late by {t - s.deadline}s")
+        d = freshness(
+            s.graph.recipes[rid], s.preferences.get(rid, Preference()), t, s.deadline
+        )
+        if d["late"]:
+            notes.append(f"{s.graph.recipes[rid].name} late by {d['late']}s")
     if any(r.finish <= s.now for r in s.running.values()):
         notes.append("Unconfirmed releases are estimates only")
     if metrics["idle"]:
@@ -284,15 +321,20 @@ def preview(s, request=None):
         [
             s.deadline,
             *(
-                t
+                t + s.preferences[rid].rest if rid in s.preferences else t
                 for rid, t in dishes.items()
                 if not request.split or s.graph.recipes[rid].course != "dessert"
             ),
         ]
     )
-    metrics["buffer_change"] = (
-        budget(s, end)["consumed"] - budget(s, s.previous)["consumed"]
-    )
+    old_dishes = {
+        rid: max(s.current[t.key].finish for t in recipe.steps)
+        for rid, recipe in s.graph.recipes.items()
+    }
+    prior = budget(s, s.previous, old_dishes)
+    revised = budget(s, end, dishes)
+    metrics["buffer_change"] = revised["consumed"] - prior["consumed"]
+    metrics["delay_change"] = revised["delay"] - prior["delay"]
     return RecoveryProposal(
         pid,
         s.revision,
@@ -305,7 +347,7 @@ def preview(s, request=None):
         tuple(k for k in rows if k not in moved),
         changes,
         metrics,
-        budget(s, end),
+        revised,
         dishes,
         courses,
         tuple(notes),

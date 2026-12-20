@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "tamil": "காய்கறி பிரியாணி",
+  "description": "Fragrant layered rice with vegetables",
+  "category": "main",
+  "cuisine": "Indian",
+  "illustration": "vegetable-biryani",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "vegetable-biryani",
+    "name": "Vegetable Biryani",
+    "course": "main",
+    "base_servings": 4,
+    "priority": 2,
+    "freshness_window": 1200,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "basmati rice",
+        "unit": "cup",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "mixed vegetables",
+        "unit": "cup",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "onion",
+        "unit": "piece",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "yogurt",
+        "unit": "tbsp",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "biryani spice",
+        "unit": "tsp",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "water",
+        "unit": "cup",
+        "quantity": 3,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "oil",
+        "unit": "tbsp",
+        "quantity": 2,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "vegetable-biryani",
+        "name": "Rinse rice in a bowl",
+        "description": "Rinse rice in a bowl.",
+        "duration": 300,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "vegetable-biryani",
+        "name": "Soak the rice",
+        "description": "Soak the rice.",
+        "duration": 1200,
+        "equipment": {},
+        "dependencies": [
+          "1"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "vegetable-biryani",
+        "name": "Slice onion and dice vegetables",
+        "description": "Slice onion and dice vegetables.",
+        "duration": 480,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "vegetable-biryani",
+        "name": "Soften onion in oil and stir in vegetables spices and yogurt",
+        "description": "Soften onion in oil and stir in vegetables spices and yogurt.",
+        "duration": 600,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "3"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "5",
+        "recipe_id": "vegetable-biryani",
+        "name": "Drain rice and layer it over vegetables with water",
+        "description": "Drain rice and layer it over vegetables with water.",
+        "duration": 240,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "2",
+          "4"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "6",
+        "recipe_id": "vegetable-biryani",
+        "name": "Cover and let rice simmer gently",
+        "description": "Cover and let rice simmer gently.",
+        "duration": 1080,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "5"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "7",
+        "recipe_id": "vegetable-biryani",
+        "name": "Rest covered off the heat",
+        "description": "Rest covered off the heat.",
+        "duration": 300,
+        "equipment": {},
+        "dependencies": [
+          "6"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "8",
+        "recipe_id": "vegetable-biryani",
+        "name": "Fluff the layers with a fork",
+        "description": "Fluff the layers with a fork.",
+        "duration": 120,
+        "equipment": {},
+        "dependencies": [
+          "7"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      }
+    ]
+  }
+}

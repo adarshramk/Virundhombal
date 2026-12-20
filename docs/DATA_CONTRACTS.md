@@ -1,5 +1,11 @@
 # JSON contracts v1
 
+## Milestone 4 transport
+
+The [HTTP API](API_REFERENCE.md) wraps the existing v1 records in success/data/meta or success/error/meta envelopes. The plan object contains schema_version, id, inputs, tasks and reserve. The API session snapshot contains schema_version, session_id, plan, now, revision, events and checksum. Use the HTTP restore endpoint for this snapshot. The older standalone CookingSession export has no optimized plan and is reserved for legacy Python sessions.
+
+The browser returns the whole snapshot and the chosen full proposal or continuation. No server-side lookup is needed. Hashes detect accidental mutation and provide no authenticity guarantee. The backend reconstructs history and verifies rows independently. The frontend must guard concurrent local writes.
+
 ## Milestone 3 compatibility
 
 Recipe.freshness_window remains optional. No fields were added to existing v1 records. Pass planning settings separately, keyed by recipe instance. For example, decode this record with loads(Preference, raw) from the contracts module using Preference from optimization.

@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "tamil": "சீரக சாதம்",
+  "description": "Cumin scented rice finished with ghee",
+  "category": "main",
+  "cuisine": "Indian",
+  "illustration": "jeera-rice",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "jeera-rice",
+    "name": "Jeera Rice",
+    "course": "main",
+    "base_servings": 4,
+    "priority": 2,
+    "freshness_window": 1200,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "rice",
+        "unit": "cup",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "water",
+        "unit": "cup",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "cumin",
+        "unit": "tsp",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "ghee",
+        "unit": "tbsp",
+        "quantity": 1,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "jeera-rice",
+        "name": "Rinse and drain rice",
+        "description": "Rinse and drain rice.",
+        "duration": 240,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "jeera-rice",
+        "name": "Bloom cumin in warm ghee",
+        "description": "Bloom cumin in warm ghee.",
+        "duration": 120,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "1"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "jeera-rice",
+        "name": "Stir in rice and water and bring to a simmer",
+        "description": "Stir in rice and water and bring to a simmer.",
+        "duration": 300,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "2"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "jeera-rice",
+        "name": "Cover and simmer on low",
+        "description": "Cover and simmer on low.",
+        "duration": 900,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "3"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "5",
+        "recipe_id": "jeera-rice",
+        "name": "Rest off heat",
+        "description": "Rest off heat.",
+        "duration": 300,
+        "equipment": {},
+        "dependencies": [
+          "4"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "6",
+        "recipe_id": "jeera-rice",
+        "name": "Separate grains gently",
+        "description": "Separate grains gently.",
+        "duration": 120,
+        "equipment": {},
+        "dependencies": [
+          "5"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      }
+    ]
+  }
+}

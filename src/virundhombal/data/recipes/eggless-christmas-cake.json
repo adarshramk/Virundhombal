@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "tamil": "முட்டையில்லா கிறிஸ்துமஸ் கேக்",
+  "description": "Orange and dried fruit spice cake",
+  "category": "dessert",
+  "cuisine": "Indian",
+  "illustration": "eggless-christmas-cake",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "eggless-christmas-cake",
+    "name": "Eggless Christmas Cake",
+    "course": "dessert",
+    "base_servings": 4,
+    "priority": 1,
+    "freshness_window": 7200,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "flour",
+        "unit": "cup",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "dried fruit",
+        "unit": "cup",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "orange juice",
+        "unit": "cup",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "sugar",
+        "unit": "cup",
+        "quantity": 0.5,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "oil",
+        "unit": "cup",
+        "quantity": 0.5,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "baking powder",
+        "unit": "tsp",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "cinnamon",
+        "unit": "tsp",
+        "quantity": 1,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "eggless-christmas-cake",
+        "name": "Chop dried fruit and cover with juice",
+        "description": "Chop dried fruit and cover with juice.",
+        "duration": 300,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "eggless-christmas-cake",
+        "name": "Let fruit absorb the juice",
+        "description": "Let fruit absorb the juice.",
+        "duration": 1500,
+        "equipment": {},
+        "dependencies": [
+          "1"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "eggless-christmas-cake",
+        "name": "Line a cake tin and sift flour with cinnamon and baking powder",
+        "description": "Line a cake tin and sift flour with cinnamon and baking powder.",
+        "duration": 360,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "eggless-christmas-cake",
+        "name": "Set oven to 175 C",
+        "description": "Set oven to 175 C.",
+        "duration": 60,
+        "equipment": {
+          "Oven": 1
+        },
+        "dependencies": [
+          "2"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "5",
+        "recipe_id": "eggless-christmas-cake",
+        "name": "Preheat the oven",
+        "description": "Preheat the oven.",
+        "duration": 600,
+        "equipment": {
+          "Oven": 1
+        },
+        "dependencies": [
+          "4"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "6",
+        "recipe_id": "eggless-christmas-cake",
+        "name": "Mix oil sugar soaked fruit and dry ingredients then fill tin",
+        "description": "Mix oil sugar soaked fruit and dry ingredients then fill tin.",
+        "duration": 420,
+        "equipment": {},
+        "dependencies": [
+          "2",
+          "3"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "7",
+        "recipe_id": "eggless-christmas-cake",
+        "name": "Place tin in oven",
+        "description": "Place tin in oven.",
+        "duration": 60,
+        "equipment": {
+          "Oven": 1
+        },
+        "dependencies": [
+          "5",
+          "6"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "8",
+        "recipe_id": "eggless-christmas-cake",
+        "name": "Bake until the centre is set",
+        "description": "Bake until the centre is set.",
+        "duration": 2280,
+        "equipment": {
+          "Oven": 1
+        },
+        "dependencies": [
+          "7"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "9",
+        "recipe_id": "eggless-christmas-cake",
+        "name": "Remove tin with oven gloves",
+        "description": "Remove tin with oven gloves.",
+        "duration": 120,
+        "equipment": {
+          "Oven": 1
+        },
+        "dependencies": [
+          "8"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "10",
+        "recipe_id": "eggless-christmas-cake",
+        "name": "Cool on a rack before slicing",
+        "description": "Cool on a rack before slicing.",
+        "duration": 1500,
+        "equipment": {},
+        "dependencies": [
+          "9"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      }
+    ]
+  }
+}

@@ -34,7 +34,7 @@ class _FrozenDemand(dict):
 
 
 class Session:
-    def __init__(self, id, recipes, kitchen, buffers=None):
+    def __init__(self, id, recipes, kitchen, buffers=None, *, accepted=None):
         buffers = buffers or BufferConfig()
         check(label(id), "Session ID required")
         self._seed = dumps(CookingSession(id, tuple(recipes), kitchen, buffers))
@@ -53,9 +53,21 @@ class Session:
         self.kitchen = seed.kitchen
         self.units = self.kitchen.units
         self.buffers = buffers
-        plan = schedule(seed.recipes, self.kitchen).best
-        self.raw = plan.makespan
-        self.original = adjust(plan.tasks, self.graph, buffers.transition)
+        self.calendar = {}
+        self.preferences = {}
+        self.plan_id = ""
+        self.reserve = None
+        if accepted is None:
+            plan = schedule(seed.recipes, self.kitchen).best
+            self.raw = plan.makespan
+            self.original = adjust(plan.tasks, self.graph, buffers.transition)
+        else:
+            rows, options, self.reserve, self.plan_id = accepted
+            self.calendar = options["breaks"]
+            self.preferences = options["preferences"]
+            self.original = {r.task_id: r for r in rows}
+            self.raw = max(r.finish for r in rows) - min(r.start for r in rows)
+        self.planned_start = min(r.start for r in self.original.values())
         self.current = deepcopy(self.original)
         self.history = []
         self.now = kitchen.start
@@ -277,7 +289,7 @@ class Session:
         if kind == "SESSION_STARTED":
             check(self.state == "PLANNED", "Already started")
             self.state = "RUNNING"
-            self.dirty = self.now != self.kitchen.start
+            self.dirty = self.now != self.planned_start
             return
         if kind == "SESSION_RESUMED":
             check(self.state == "PAUSED", "Session is not paused")

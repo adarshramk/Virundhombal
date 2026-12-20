@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "tamil": "காய்கறி கட்லெட்",
+  "description": "Crumb coated potato and pea patties",
+  "category": "starter",
+  "cuisine": "Indian",
+  "illustration": "vegetable-cutlet",
+  "estimates": true,
+  "recipe": {
+    "schema_version": 1,
+    "id": "vegetable-cutlet",
+    "name": "Vegetable Cutlet",
+    "course": "starter",
+    "base_servings": 4,
+    "priority": 1,
+    "freshness_window": 600,
+    "ingredients": [
+      {
+        "schema_version": 1,
+        "name": "potato",
+        "unit": "piece",
+        "quantity": 3,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "peas",
+        "unit": "cup",
+        "quantity": 0.5,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "breadcrumbs",
+        "unit": "cup",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "cumin",
+        "unit": "tsp",
+        "quantity": 1,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "oil",
+        "unit": "tbsp",
+        "quantity": 2,
+        "notes": ""
+      },
+      {
+        "schema_version": 1,
+        "name": "water",
+        "unit": "cup",
+        "quantity": 3,
+        "notes": ""
+      }
+    ],
+    "steps": [
+      {
+        "schema_version": 1,
+        "id": "1",
+        "recipe_id": "vegetable-cutlet",
+        "name": "Peel and dice potatoes",
+        "description": "Peel and dice potatoes.",
+        "duration": 300,
+        "equipment": {},
+        "dependencies": [],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "2",
+        "recipe_id": "vegetable-cutlet",
+        "name": "Bring potatoes and peas to a boil in water",
+        "description": "Bring potatoes and peas to a boil in water.",
+        "duration": 300,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "1"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "3",
+        "recipe_id": "vegetable-cutlet",
+        "name": "Simmer until tender",
+        "description": "Simmer until tender.",
+        "duration": 720,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "2"
+        ],
+        "attention": "passive",
+        "cooks": 0,
+        "interruptible": false
+      },
+      {
+        "schema_version": 1,
+        "id": "4",
+        "recipe_id": "vegetable-cutlet",
+        "name": "Drain and mash with cumin then shape and coat in crumbs",
+        "description": "Drain and mash with cumin then shape and coat in crumbs.",
+        "duration": 600,
+        "equipment": {},
+        "dependencies": [
+          "3"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": true
+      },
+      {
+        "schema_version": 1,
+        "id": "5",
+        "recipe_id": "vegetable-cutlet",
+        "name": "Brown both sides in a lightly oiled skillet",
+        "description": "Brown both sides in a lightly oiled skillet.",
+        "duration": 600,
+        "equipment": {
+          "Burner": 1
+        },
+        "dependencies": [
+          "4"
+        ],
+        "attention": "active",
+        "cooks": 1,
+        "interruptible": false
+      }
+    ]
+  }
+}

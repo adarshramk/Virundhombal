@@ -1,0 +1,6 @@
+{
+  "recipes": ["jeera-rice", "paal-payasam", "cucumber-raita"],
+  "kitchen": {"start":39600,"deadline":46800,"cooks":2,"burners":2},
+  "mode": "BALANCED",
+  "buffers": {"transition":60,"override":300}
+}
