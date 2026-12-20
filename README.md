@@ -1,0 +1,33 @@
+# Virundhombal · விருந்தோம்பல்
+
+Your recipes. Your kitchen. Perfectly timed.
+
+Milestone 1 coordinates several dishes in one kitchen using Python 3.12 and the standard library. All recipes here are scheduling fixtures only and provide no cooking or food safety guidance.
+
+## Run on Windows
+
+With uv available, run these PowerShell commands in the repository root.
+
+```powershell
+uv sync --locked --python 3.12
+uv run --locked python -m virundhombal.examples.demo
+uv run --locked python -m virundhombal.examples.demo --json
+uv run --locked pytest -q
+uv run --locked ruff check
+uv run --locked ruff format --check
+```
+
+To refresh the [computed report](docs/MILESTONE_1_RESULTS.md), pipe the text demo to `Set-Content -Encoding ascii docs/MILESTONE_1_RESULTS.md`. The supplied scenarios use ASCII labels. JSON escapes Unicode and reports seconds.
+
+## Use the library
+
+```python
+from virundhombal.examples.demo import lunch, kitchen
+from virundhombal.scheduler import schedule
+
+comparison = schedule(lunch(), kitchen(2, 2))
+for row in comparison.best.tasks:
+    print(row.task_id, row.start, row.finish, row.cook_ids, row.equipment_ids)
+```
+
+See the [engine walkthrough](docs/SCHEDULING_ENGINE.md), [architecture](docs/ARCHITECTURE.md), [roadmap](docs/PROJECT_BRIEF.md) and [status](docs/DEVELOPMENT_STATUS.md).
