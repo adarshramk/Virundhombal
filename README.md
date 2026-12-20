@@ -2,6 +2,19 @@
 
 Your recipes. Your kitchen. Perfectly timed.
 
+## Milestone 2
+
+Run the event-driven recovery scenarios from PowerShell after syncing the environment below.
+
+```powershell
+uv run --locked python -m virundhombal.examples.recovery_demo
+uv run --locked python -m virundhombal.examples.recovery_demo --json
+```
+
+See [dynamic recovery](docs/DYNAMIC_RECOVERY.md), [JSON contracts](docs/DATA_CONTRACTS.md), [buffer management](docs/BUFFER_MANAGEMENT.md) and [computed recovery results](docs/MILESTONE_2_RESULTS.md).
+
+## Static scheduler
+
 Milestone 1 coordinates several dishes in one kitchen using Python 3.12 and the standard library. All recipes here are scheduling fixtures only and provide no cooking or food safety guidance.
 
 ## Run on Windows

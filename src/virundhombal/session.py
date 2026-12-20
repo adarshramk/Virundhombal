@@ -1,0 +1,392 @@
+"""Atomic event application and replay over an immutable JSON seed."""
+
+from copy import deepcopy
+from dataclasses import replace
+
+from .buffers import adjust
+from .contracts import (
+    BufferConfig,
+    CookingEvent,
+    CookingSession,
+    RecoveryRequest,
+    ResourceState,
+    dumps,
+    loads,
+)
+from .graph import Graph
+from .models import check, label
+from .recovery import preview, unavailable
+from .scheduler import schedule
+
+
+class _FrozenDemand(dict):
+    """Read-only equipment counts for the recipe graph held by a session."""
+
+    def _deny(self, *args, **kwargs):
+        raise TypeError("Session recipe snapshots are immutable")
+
+    __setitem__ = __delitem__ = clear = update = setdefault = pop = popitem = (
+        __ior__
+    ) = _deny
+
+    def __deepcopy__(self, memo):
+        return self
+
+
+class Session:
+    def __init__(self, id, recipes, kitchen, buffers=None):
+        buffers = buffers or BufferConfig()
+        check(label(id), "Session ID required")
+        self._seed = dumps(CookingSession(id, tuple(recipes), kitchen, buffers))
+        seed = loads(CookingSession, self._seed)
+        self.id = id
+        snapshots = tuple(
+            replace(
+                r,
+                steps=tuple(
+                    replace(t, equipment=_FrozenDemand(t.equipment)) for t in r.steps
+                ),
+            )
+            for r in seed.recipes
+        )
+        self.graph = Graph(snapshots)
+        self.kitchen = seed.kitchen
+        self.units = self.kitchen.units
+        self.buffers = buffers
+        plan = schedule(seed.recipes, self.kitchen).best
+        self.raw = plan.makespan
+        self.original = adjust(plan.tasks, self.graph, buffers.transition)
+        self.current = deepcopy(self.original)
+        self.history = []
+        self.now = kitchen.start
+        self.deadline = kitchen.deadline
+        self.state = "PLANNED"
+        self.events = []
+        self.done = {}
+        self.running = {}
+        self.interrupted = {}
+        self.segments = []
+        self.remaining = {k: t.duration for k, t in self.graph.tasks.items()}
+        self.offline = set()
+        self.breaks = {}
+        self.dirty = False
+        self.expired = set()
+        self.expected_at_completion = {}
+        self.rejected = set()
+
+    @property
+    def previous(self):
+        return max(r.finish for r in self.current.values())
+
+    @property
+    def revision(self):
+        return len(self.events)
+
+    @property
+    def resources(self):
+        return ResourceState(
+            tuple(sorted(self.offline)),
+            dict(self.breaks),
+            {
+                u: k
+                for k, row in self.running.items()
+                for u in row.cook_ids + row.equipment_ids
+            },
+        )
+
+    def export(self):
+        return dumps(
+            replace(loads(CookingSession, self._seed), events=tuple(self.events))
+        )
+
+    @classmethod
+    def restore(cls, raw):
+        seed = loads(CookingSession, raw)
+        s = cls(seed.id, seed.recipes, seed.kitchen, seed.buffers)
+        for e in seed.events:
+            s.apply(e)
+        return s
+
+    def status(self, key):
+        if key in self.done:
+            return "COMPLETED"
+        if self.state == "CANCELLED":
+            return "CANCELLED"
+        if key in self.interrupted:
+            return "INTERRUPTED"
+        if key in self.running:
+            return (
+                "AWAITING_CONFIRMATION"
+                if self.running[key].finish <= self.now
+                else "IN_PROGRESS"
+            )
+        if key in unavailable(self):
+            return "BLOCKED"
+        if not all(p in self.done for p in self.graph.tasks[key].parents):
+            return "PENDING"
+        row = self.current[key]
+        if self.dirty or any(
+            u in self.resources.occupied or u in self.offline or u in self.breaks
+            for u in row.cook_ids + row.equipment_ids
+        ):
+            return "BLOCKED"
+        return "READY"
+
+    def timer(self, key):
+        row = self.running.get(key) or self.done.get(key) or self.interrupted.get(key)
+        active = key in self.running
+        return {
+            "state": self.status(key),
+            "planned_finish": self.current[key].finish,
+            "expected": row.finish if active else None,
+            "actual_start": row.start if row else None,
+            "actual_finish": row.finish if key in self.done else None,
+            "elapsed": sum(
+                seg.finish - seg.start for seg in self.segments if seg.task_id == key
+            )
+            + (
+                self.now - row.start
+                if active
+                else row.finish - row.start
+                if key in self.done
+                else 0
+            ),
+            "remaining": max(0, row.finish - self.now)
+            if active
+            else self.remaining[key],
+            "overdue": max(0, self.now - row.finish) if active else 0,
+            "confirmation": active and self.now >= row.finish,
+        }
+
+    def send(self, kind, target="", *, at=None, seconds=0, choice="", request=None):
+        return self.apply(
+            CookingEvent(
+                f"{self.id}-{self.revision}",
+                self.revision,
+                self.now if at is None else at,
+                kind,
+                target,
+                seconds,
+                choice,
+                request,
+            )
+        )
+
+    def tick(self, clock):
+        if self.state == "RUNNING":
+            self.send("CLOCK", at=clock())
+
+    def decide(self, proposal, accept):
+        check(proposal.revision == self.revision, "Stale proposal")
+        check(
+            proposal == preview(self, proposal.request),
+            "Proposal does not match session",
+        )
+        self.send(
+            "SCHEDULE_ACCEPTED" if accept else "SCHEDULE_REJECTED",
+            proposal.id,
+            request=proposal.request,
+        )
+
+    def alternatives(self):
+        return {
+            "together": preview(self),
+            "split dessert": preview(self, RecoveryRequest(split=True)),
+            "accelerate": preview(self, RecoveryRequest(accelerated=True)),
+        }
+
+    def options(self, key, custom):
+        check(type(custom) is int and custom > 0, "Positive custom break required")
+        row = self.done[key]
+        options = {"continue": preview(self, RecoveryRequest(accelerated=True))}
+        for cook in row.cook_ids:
+            for name, end in (
+                ("original", self.expected_at_completion[key]),
+                ("custom", self.now + custom),
+            ):
+                if end > self.now:
+                    options[f"{cook} {name}"] = preview(
+                        self, RecoveryRequest(cook=cook, break_until=end)
+                    )
+        return options
+
+    def batch(self, events):
+        """Commit simultaneous facts together before any dispatch decision."""
+        check(
+            events
+            and len({e.at for e in events}) == 1
+            and all(
+                e.kind not in ("TASK_STARTED", "SCHEDULE_ACCEPTED") for e in events
+            ),
+            "Expected simultaneous facts",
+        )
+        staged = deepcopy(self)
+        for e in events:
+            staged.apply(e)
+        self.__dict__.update(staged.__dict__)
+
+    def apply(self, event):
+        event = loads(CookingEvent, dumps(event))
+        for old in self.events:
+            if old.id == event.id:
+                check(old == event, "Event ID reused")
+                return False
+        check(event.revision == self.revision, "Stale revision")
+        candidate = deepcopy(self)
+        candidate._update(event)
+        candidate.events.append(event)
+        self.__dict__.update(candidate.__dict__)
+        return True
+
+    def _update(self, e):
+        k = e.target
+        kind = e.kind
+        check(e.at >= self.now, "Cannot rewrite past")
+        check(self.state not in ("COMPLETED", "CANCELLED"), "Session closed")
+        if self.state == "PAUSED":
+            check(
+                e.at == self.now and kind in ("SESSION_RESUMED", "SESSION_CANCELLED"),
+                "Clock frozen",
+            )
+        if self.state == "PLANNED":
+            check(
+                kind in ("SESSION_STARTED", "SESSION_CANCELLED"), "Start session first"
+            )
+        self.now = e.at
+        self.breaks = {
+            u: end
+            for u, end in self.breaks.items()
+            if end > self.now or (kind == "BREAK_ENDED" and k == u and end == self.now)
+        }
+        if kind == "SESSION_CANCELLED":
+            self.state = "CANCELLED"
+            self.running.clear()
+            self.breaks.clear()
+            return
+        if kind == "SESSION_STARTED":
+            check(self.state == "PLANNED", "Already started")
+            self.state = "RUNNING"
+            self.dirty = self.now != self.kitchen.start
+            return
+        if kind == "SESSION_RESUMED":
+            check(self.state == "PAUSED", "Session is not paused")
+            self.state = "RUNNING"
+            return
+        if kind == "SESSION_PAUSED":
+            self.state = "PAUSED"
+            return
+        if kind == "CLOCK":
+            return
+        if kind == "DEADLINE_CHANGED":
+            check(e.seconds >= self.now, "Past deadline")
+            self.deadline = e.seconds
+            self.dirty = True
+            return
+        if kind in ("SCHEDULE_ACCEPTED", "SCHEDULE_REJECTED"):
+            check(
+                e.request is not None and e.at == self.events[-1].at,
+                "Preview required at current time",
+            )
+            proposal = preview(self, e.request)
+            check(
+                k == proposal.id and not proposal.blocked, "Invalid or blocked proposal"
+            )
+            if kind == "SCHEDULE_REJECTED":
+                self.rejected.add(k)
+            else:
+                self.history.append(
+                    (self.revision + 1, deepcopy(self.current), e.request)
+                )
+                self.current = proposal.rows
+                if e.request.cook:
+                    self.breaks[e.request.cook] = e.request.break_until
+                self.dirty = False
+            return
+        if kind in ("BREAK_STARTED", "BREAK_ENDED"):
+            check(k in self.units["Cook"], "Unknown cook")
+            if kind == "BREAK_STARTED":
+                check(
+                    k not in self.resources.occupied
+                    and k not in self.breaks
+                    and k not in self.offline
+                    and e.seconds > 0,
+                    "Cook cannot take break",
+                )
+                self.breaks[k] = self.now + e.seconds
+                self.dirty = True
+            else:
+                check(k in self.breaks, "No active break")
+                del self.breaks[k]
+            return
+        if kind in (
+            "EQUIPMENT_FAILED",
+            "COOK_UNAVAILABLE",
+            "EQUIPMENT_RESTORED",
+            "COOK_AVAILABLE",
+        ):
+            check(
+                any(k in group for group in self.units.values())
+                and (k in self.units["Cook"]) == kind.startswith("COOK"),
+                "Unknown resource",
+            )
+            if kind in ("EQUIPMENT_RESTORED", "COOK_AVAILABLE"):
+                check(k in self.offline, "Already available")
+                self.offline.remove(k)
+            else:
+                check(k not in self.offline, "Already unavailable")
+                self.offline.add(k)
+                self.dirty = True
+                key = self.resources.occupied.get(k)
+                if key:
+                    row = self.running.pop(key)
+                    self.remaining[key] = max(0, row.finish - self.now)
+                    self.interrupted[key] = replace(row, finish=self.now)
+                    self.segments.append(self.interrupted[key])
+            return
+        check(k in self.graph.tasks, "Unknown task")
+        if kind == "TASK_RECOVERY":
+            check(k in self.interrupted, "No interrupted work")
+            check(
+                e.choice in ("resume", "restart", "wait", "manual"),
+                "Invalid intervention",
+            )
+            if e.choice in ("wait", "manual"):
+                return
+            if e.choice == "resume":
+                check(e.seconds > 0, "Confirm remaining duration")
+            self.remaining[k] = (
+                e.seconds if e.choice == "resume" else self.graph.tasks[k].duration
+            )
+            del self.interrupted[k]
+            self.dirty = True
+            return
+        if kind == "TASK_STARTED":
+            row = self.current[k]
+            check(
+                self.status(k) == "READY" and self.now == row.start,
+                "Task unavailable or requires new forecast",
+            )
+            self.running[k] = row
+            return
+        check(k in self.running, "Task is not running")
+        row = self.running[k]
+        if kind == "TASK_TIMER_EXPIRED":
+            check(
+                row.finish <= self.now and (k, row.finish) not in self.expired,
+                "Invalid expiry",
+            )
+            self.expired.add((k, row.finish))
+        elif kind == "TASK_EXTENDED":
+            check(e.seconds > 0, "Positive extension required")
+            self.running[k] = replace(row, finish=max(row.finish, self.now) + e.seconds)
+            self.dirty = True
+        elif kind == "TASK_COMPLETED":
+            self.expected_at_completion[k] = row.finish
+            self.done[k] = replace(self.running.pop(k), finish=self.now)
+            self.remaining[k] = 0
+            if self.now > self.current[k].finish:
+                self.dirty = True
+            if len(self.done) == len(self.current):
+                self.state = "COMPLETED"
+        else:
+            raise ValueError("Unknown event")
