@@ -40,7 +40,9 @@ def handler(event, context=None):
             )
         else:
             raw = base64.b64decode(body, validate=True) if encoded else body.encode()
-            args = route(method, path + "?" + query, headers, raw, rid)
+            claims = ctx.get("authorizer", {}).get("jwt", {}).get("claims", {})
+            identity = claims.get("sub") if claims.get("token_use") == "access" else None
+            args = route(method, path + "?" + query, headers, raw, rid, identity=identity)
     except (KeyError, TypeError, ValueError, AttributeError):
         args = route(
             "", "", problem=Problem(400, "INVALID_EVENT", "Invalid HTTP API v2 event")

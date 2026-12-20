@@ -1,3 +1,4 @@
+import { initCloud } from "./cloud.js";
 import { realChoices, realInput } from "./modes.js";
 import { now, civilTime } from "./time.js";
 import { signals, sound } from "./notifications.js";
@@ -505,3 +506,5 @@ if (resuming)
     "Welcome back",
     `<p>Your kitchen is ready. Resume to check elapsed time and any steps waiting for confirmation.</p><div class="row controls">${btn("live", "Resume kitchen", "", "green")}${btn("discard", "Discard session")}</div>`,
   );
+
+initCloud(()=>d.custom, entry=>{const {cloud_id,...local}=entry;commit(local,null);}).catch(e=>message(e.message));

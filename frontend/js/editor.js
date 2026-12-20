@@ -201,8 +201,7 @@ export function edit(entry, copy, commit) {
         },
       });
       if (modal.open && form.isConnected) {
-        modal.close();
-        commit(
+        await commit(
           {
             personal: true,
             recipe,
@@ -212,6 +211,7 @@ export function edit(entry, copy, commit) {
           },
           !personal && !copy ? original?.id : null,
         );
+        if(form.isConnected) modal.close();
       }
     } catch (error) {
       $("issue").hidden = false;

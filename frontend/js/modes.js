@@ -112,5 +112,6 @@ export function completion(run) {
     fmt = (x) => wallLabel(run.origin, x, run.zone);
   return `<div class="finish celebration"><div class=label>Meal summary</div><h2>${m.dishes} dishes · ${m.tasks} steps</h2>
  ${line("Planned duration", duration(m.planned))}${line("Elapsed", duration(m.elapsed))}${line("Planned service", fmt(m.deadline))}${line("Finished", fmt(m.finish))}${line("Buffer used", duration(m.consumed))}${line("Serving delay", duration(m.delay))}${line("Break time across cooks", duration(m.breakTime))}${line("Extensions", m.extensions + " · " + duration(m.extra))}${line("Recoveries accepted", m.recoveries)}
+ ${Object.entries(m.cooks).map(([cook,x])=>`<h3>${cook}</h3><p>Cooking ${duration(x.cooking)} · Break ${duration(x.break)} · Cleanup ${duration(x.cleanup)} · Organisation ${duration(x.organise)} · Idle ${duration(x.idle)}</p>`).join("")}
   <div class="row controls">${btn("reviewSteps", "Review activities")}${btn("another", "Plan another meal")}</div></div>`;
 }

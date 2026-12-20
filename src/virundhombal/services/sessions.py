@@ -152,6 +152,7 @@ def describe(s, plan, previous=0):
         "accepted": s.current,
         "active": s.running,
         "completed": s.done,
+        "work_segments": s.segments,
         "ready": ready,
         "pending": [
             k

@@ -24,6 +24,7 @@ MODULES = [
     "services/planning",
     "services/recipes",
     "services/sessions",
+    "services/cloud",
 ]
 RECIPES = [
     "carrot-halwa",

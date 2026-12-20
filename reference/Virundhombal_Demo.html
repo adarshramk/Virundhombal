@@ -1,0 +1,162 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Virundhombal • Kitchen simulation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf7ef;color:#203e35;font:15px/1.5 system-ui,sans-serif;--g:#164e3b;--line:#e3dfd2;--muted:#65736a}button,input,select,textarea{font:inherit;color:inherit;border:1px solid #d6d9ce;background:white;border-radius:10px;padding:10px 14px;max-width:100%}button{font-weight:600;cursor:pointer;transition:.2s}button:hover{filter:brightness(.94);transform:translateY(-1px)}button:disabled{opacity:.43;cursor:default}header{background:#fffefa;border-bottom:1px solid var(--line)}nav,main{width:min(1120px,92%);margin:auto}nav,.row,.spread,.brand{display:flex;align-items:center;gap:12px}.row{flex-wrap:wrap}.spread,nav{justify-content:space-between}nav{height:81px}.brand,h1,h2,h3{font-family:Georgia,serif;font-weight:500;line-height:1.15;letter-spacing:-.035em;margin:0}.brand{font-size:27px;font-weight:bold;gap:8px}h1{font-size:clamp(36px,4.5vw,56px)}h2{font-size:30px}h3{font-size:23px}small,.muted,p{color:var(--muted)}p{margin:8px 0 0}small{font-size:13px}main{padding:38px 0 55px}.label{font:bold 11px/1.5 system-ui;letter-spacing:1.7px;text-transform:uppercase;color:#a54e2c;margin-bottom:9px}.tag{background:#f3ead4;color:#845523;border-radius:24px;padding:6px 12px;font-size:12px;font-weight:600}.plain,.tab{border:none;background:none;padding:7px 10px;font-size:14px}.tab{color:#68776e;padding:10px 17px}.on{background:#e5eee4;color:var(--g)}.green,.check{background:var(--g);color:white;border-color:var(--g)}.split>*{min-width:0}.split{display:grid;grid-template-columns:1.5fr 1fr;gap:28px;margin-top:30px;align-items:start}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.card,.box,dialog{border:1px solid var(--line);background:#fffefa;border-radius:20px;overflow:hidden;box-shadow:0 3px 8px #243a2410}.card{position:relative;min-width:0}.selected{border:2px solid #38775c}.art{height:145px;display:grid;place-items:center;background:radial-gradient(#ffffff50,transparent),var(--t);cursor:pointer}.art svg{height:142px;filter:drop-shadow(3px 7px 6px #61320e42)}.tick{position:absolute;right:12px;top:12px;width:30px;height:30px;padding:0;border-radius:50%;font-size:18px}.info{padding:16px}.info h3{margin-bottom:7px;overflow-wrap:anywhere}.box{padding:23px;margin-bottom:16px}.dark{background:#154936;color:white;border:none;position:relative}.dark p,.dark small{color:#d0e4d6}.dark .label{color:#ffd898}.gold{background:#ffce78;color:#243d30;border:0;padding:14px;width:100%;margin-top:20px}.stats{display:flex;gap:12px;margin:20px 0}.stats>*{flex:1;min-width:0}.stats select,.stats input{display:block;color:#213b31;margin-top:5px;width:100%;padding:8px;font-size:14px}.rule{border-top:1px solid #ffffff35;padding-top:15px}.line{padding:13px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.line:last-child{border:0}.right{text-align:right}.dot{height:10px;width:10px;border-radius:50%;display:inline-block;margin-right:8px}aside{position:sticky;top:15px}dialog{width:min(620px,95%);max-height:91vh;overflow:auto;padding:26px;color:inherit}dialog::backdrop{background:#0c261fa8}form label{display:block;margin:13px 0 5px;font-size:13px;font-weight:600}form input,textarea{width:100%}.step{background:#f6f4eb;margin:10px 0;padding:12px;border-radius:14px}.step input[type=number]{width:78px}.step input[type=checkbox]{width:auto}.step label{margin:0}.step .row{margin-top:10px;gap:7px}.fill{flex:1;min-width:100px}.timer{font:500 44px/1.2 Georgia;font-variant-numeric:tabular-nums}.track{background:#ecebdf;border-radius:8px;height:8px;overflow:hidden;margin:15px 0}.track i{display:block;background:#d88443;height:100%}.alert{padding:15px;background:#fae9c9;border-radius:14px;margin:14px 0}.timeline{display:grid;grid-template-columns:110px 1fr;align-items:center;margin-top:16px;gap:12px}.rail{height:23px;background:#f5f2ea;position:relative;border-radius:6px}.rail i{position:absolute;height:100%;border-radius:5px;border-right:1px solid white}.live{margin-top:18px;border-top:4px solid var(--c)}.list{max-height:420px;overflow:auto}.tiny{font-size:13px;padding:7px 10px}.hero{flex-wrap:wrap}.hero button{padding:12px 20px}.stage{margin-bottom:20px}.stage button{font-size:13px;padding:8px}.finish{background:#e1eddf;padding:18px;border-radius:14px;margin-bottom:15px}footer{text-align:center;font-size:12px;color:#65736a;padding:20px}button:focus-visible{outline:3px solid #d58924}
+@media(max-width:850px){.split{grid-template-columns:1fr}aside{position:static}nav{height:auto;flex-wrap:wrap;padding:13px 0}.tabs{order:3;width:100%;display:flex;justify-content:center}.brand{font-size:23px}.tab{padding:8px 12px}main{padding-top:22px}.box{padding:17px}.grid{gap:10px}.art{height:118px}.art svg{height:112px}.info{padding:11px}.info h3{font-size:20px}.info .spread{flex-wrap:wrap;gap:4px}.info button{padding:4px 0}.stats{gap:6px}.stats :first-child{flex:1.25}.stats input{padding:7px 1px}.tick{right:6px;top:6px}.hero button{padding:9px 13px}.timer{font-size:37px}}
+
+.pending{border-left:4px solid #cc802f}.pending .timer{color:#a34c1f}.mode{display:flex;align-items:center;gap:8px}
+body.night{color-scheme:dark;--line:#385046;--muted:#b6c7bc;background:#101b17;color:#f4edda}
+.night :is(header,.card,.box,dialog){background:#192b24}
+.night :is(button,select,input,textarea){color:#f3ebd9;background:#243a30;border-color:#486455}
+.night .plain,.night .tab{background:none;color:#c7d9cf}
+.night .on,.night .finish{background:#274c3d;color:#bfeacb}
+.night .selected{border-color:#82cda6}
+.night .green,.night .check{background:#97dcaf;color:#103424;border-color:#97dcaf}
+.night .dark{background:#164936}.night .gold{background:#ffd188;color:#213328}
+.night .tag,.night .alert{background:#503923;color:#ffdb9c}
+.night .label,.night .pending .timer{color:#ffc584}
+.night .step,.night .rail,.night .track{background:#304239}
+.night .art{background:radial-gradient(#ffffff14,transparent),color-mix(in srgb,var(--t) 28%,#14221b)}
+.night footer{color:#b6c7bc}
+@media(max-width:530px){.mode .tag{display:none}.brand{font-size:21px}.mode button{padding:7px}.box{min-width:0}}
+</style>
+<header><nav><div class=brand><svg width=38 height=39 viewBox="0 0 40 40"><path fill="#1e6147" d="M3 4Q36 3 34 34Q4 39 3 4"/><path stroke="#fff7db" stroke-width="2" d="M11 13L36 36M19 21V12M24 26H13"/><circle cx="33" cy="7" r="5" fill="#e89b3e"/></svg>Virundhombal</div><div class=tabs id=tabs></div><div class=mode><span class=tag>● &nbsp; Simulation</span><button class=tiny id=theme onclick="themeMode(!night)">☾ Dark</button></div></nav></header>
+<main id=main></main><footer>விருந்தோம்பல் &nbsp; · &nbsp; Practice kitchen only. Sample timings are for demonstration.</footer>
+<dialog id=modal></dialog>
+<script>
+const $=id=>document.getElementById(id),main=$('main'),modal=$('modal'),esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const step=(name,m,b=0,a=1)=>({name,m,b,a})
+let night=false
+function themeMode(value){
+ night=value;document.body.classList.toggle('night',value)
+ $('theme').textContent=value?'☀ Light':'☾ Dark'
+ $('theme').setAttribute('aria-label',value?'Switch to light theme':'Switch to dark theme')
+ try{localStorage.setItem('virundhombal-theme',value?'dark':'light')}catch{}
+}
+try{themeMode(localStorage.getItem('virundhombal-theme')==='dark')}catch{themeMode(false)}
+let recipes=[
+{name:'Paneer masala',ing:'Paneer, onion, tomatoes, spices',steps:[step('Chop onions',10),step('Make the masala',15,1),step('Finish paneer curry',10,1)]},
+{name:'Jeera rice',ing:'Basmati rice, cumin, ghee',steps:[step('Rinse the rice',5),step('Soak rice',10,0,0),step('Cook jeera rice',15,1)]},
+{name:'Paal payasam',ing:'Milk, rice, cardamom, cashews',steps:[step('Measure ingredients',5),step('Stir the payasam',10,1)]},
+{name:'Cucumber raita',ing:'Cucumber, curd, salt, mint',steps:[step('Dice cucumber',5),step('Mix with curd',5)]}]
+let chosen=new Set([0,1,2]),cooks=2,burners=2,due=780,screen=0,now=0,jobs=[],paused=true,speed=60,breaks={},lost=0,msg='',running=false,origin
+let hues=['#b55931','#488060','#d19433','#67878a'],tints=['#f2d7bc','#dce6cf','#f4e2bc','#d6e4df']
+function bowl(i){
+let n=i%4,s=65,nxt=()=>((s=s*16807%2147483647)/2147483647),fill=['#b84817','#f6dc94','#f6dfad','#eef4df'][n]
+let a='<svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="73" fill="#fff8e6"/><circle cx="80" cy="80" r="67" fill="#d2ae73" stroke="#bb9462"/><circle cx="80" cy="80" r="63" fill="'+fill+'"/>'
+for(let j=0;j<375;j++){
+let r=Math.sqrt(nxt())*58,h=nxt()*6.28,x=80+r*Math.cos(h),y=80+r*Math.sin(h)
+let col=[['#db671e','#f09331','#953614'],['#fffbe2','#d6ab59','#fff1b5'],['#fff2c9','#e6ba7d','#ffefc5'],['#fff','#cee2c6','#e4ecd4']][n][j%3]
+a+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+(n==1?5:3)+'" ry="1.6" transform="rotate('+nxt()*180+' '+x+' '+y+')" fill="'+col+'" opacity=".75"/>'
+}
+for(let j=0;j<18;j++){
+let t=j*2.4,r=Math.sqrt(j)*12,x=80+r*Math.cos(t),y=80+r*Math.sin(t)
+a+='<g transform="translate('+x+' '+y+') rotate('+j*79+')">'+['<rect x="-9" y="-8" width="20" height="19" rx="3" fill="#8c3212"/><rect x="-10" y="-10" width="18" height="17" rx="3" fill="#ffd78c" stroke="#efa23f" stroke-width="2"/>','<ellipse rx="4" ry="1.4" fill="#694627"/>','<path d="M-5 -4 Q-7 7 5 4" fill="none" stroke="#bf732c" stroke-width="5" stroke-linecap="round"/>','<rect x="-6" y="-6" width="12" height="12" fill="#b2d78c" stroke="#658b4c"/>'][n]+'</g>'}
+for(let j=0;j<13;j++)a+='<ellipse cx="'+(55+nxt()*50)+'" cy="'+(56+nxt()*48)+'" rx="6" ry="2.6" fill="'+(n===2?'#918139':'#467032')+'" transform="rotate('+j*31+' 80 80)"/>'
+return a+'</svg>'}
+const arts=recipes.map((_,i)=>bowl(i))
+const clock=t=>{let m=((Math.round(t)%1440)+1440)%1440;return (Math.floor(m/60)%12||12)+':'+String(m%60).padStart(2,'0')+(m%1440<720?' AM':' PM')}
+const dur=i=>recipes[i].steps.reduce((a,b)=>a+b.m,0)
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
+function build(){return [...chosen].flatMap(i=>recipes[i].steps.map((s,k)=>({...s,i,k,id:i+'-'+k,state:'wait'})))}
+function schedule(arr,t,estimate=false){
+let cs=Array.from({length:cooks},(_,i)=>Math.max(t,breaks[i+1]||0)),bs=Array(burners).fill(t),ready={}
+for(let j of arr)if(j.state==='active'){let free=j.end>t?j.end:estimate?t:Infinity;if(j.c)cs[j.c-1]=free;if(j.u)bs[j.u-1]=free;ready[j.i]=free}
+if(lost)bs[lost-1]=Infinity
+let left=arr.filter(j=>j.state==='wait')
+while(left.length){
+let options=left.filter(j=>!left.some(p=>p.i===j.i&&p.k<j.k)).map(j=>{
+let c=j.a?cs.indexOf(Math.min(...cs))+1:0,u=j.b?bs.indexOf(Math.min(...bs))+1:0
+return {j,c,u,start:Math.max(t,ready[j.i]||0,cs[c-1]||0,bs[u-1]||0)}})
+let {j,c,u,start}=options.sort((a,b)=>a.start-b.start||a.j.i-b.j.i)[0]
+Object.assign(j,{c,u,start,end:start+j.m*60});ready[j.i]=j.end;if(c)cs[c-1]=j.end;if(u)bs[u-1]=j.end;left.splice(left.indexOf(j),1)}
+return arr}
+function plan(){let a=schedule(build(),0);let span=Math.max(0,...a.map(j=>j.end))/60;return {a,span}}
+function title(j){return esc(recipes[j.i].name)}
+function res(j){return (j.c?'Cook '+j.c:'Waiting step')+(j.u?' · Burner '+j.u:'')}
+function settings(){return '<div class=stats><label>Serve at<input aria-label="Serve at" type=time value="'+String(Math.floor(due/60)).padStart(2,'0')+':'+String(due%60).padStart(2,'0')+'" onchange="if(this.value){due=this.valueAsNumber/60000;draw()}"></label>'+['Cooks','Burners'].map((x,i)=>'<label>'+x+'<select onchange="'+(i?'burners':'cooks')+'=+this.value;draw()">'+[1,2,3].map(n=>'<option '+(n===(i?burners:cooks)?'selected':'')+'>'+n+'</option>').join('')+'</select></label>').join('')+'</div>'}
+
+function go(i){screen=i;draw();scrollTo(0,0)}
+function draw(){
+$('tabs').innerHTML=['My cookbook','Meal plan','Live kitchen'].map((x,i)=>'<button class="tab '+(i===screen?'on':'')+'" onclick="go('+i+')" '+((i===2&&!running)||(running&&i!==2)||(i===1&&!chosen.size)?'disabled':'')+'>'+x+'</button>').join('')
+if(screen===2)return live()
+let {a,span}=plan(),base=due-span-5
+main.innerHTML='<div class="spread hero"><div><div class=label>Christmas lunch &nbsp; / &nbsp; '+(screen?'02 &nbsp; Schedule':'01 &nbsp; Cookbook')+'</div><h1>'+(screen?'Your cooking plan':'What’s on the menu?')+'</h1><p>'+(screen?'Follow each step or adjust your kitchen before starting.':'Pick dishes for your feast or add a family recipe.')+'</p></div>'+(screen?'<button onclick="go(0)">← Edit menu</button>':'<button class=green onclick="editor()">＋ Add recipe</button>')+'</div><div class=split><section>'+(screen?
+'<div class=box><h3>Cooking timeline</h3><div class="spread muted" style="margin:15px 0 0 122px"><small>'+clock(base)+'</small><small>'+clock(due-5)+'</small></div>'+[...chosen].map(i=>'<div class=timeline><b style="overflow-wrap:anywhere">'+esc(recipes[i].name)+'</b><div class=rail>'+a.filter(j=>j.i===i).map(j=>'<i title="'+esc(j.name)+'" style="background:'+hues[i%4]+';left:'+j.start/60/span*100+'%;width:'+j.m/span*100+'%"></i>').join('')+'</div></div>').join('')+'</div><div class=box><h3>Step by step</h3>'+a.sort((x,y)=>x.start-y.start).map(j=>'<div class="spread line"><div><small>'+title(j)+' · '+res(j)+'</small><br><b>'+esc(j.name)+'</b></div><div class=right>'+clock(base+j.start/60)+'<br><small>'+j.m+' min</small></div></div>').join('')+'</div>':
+'<div class=grid>'+recipes.map((r,i)=>'<article class="card '+(chosen.has(i)?'selected':'')+'"><div class=art onclick="toggle('+i+')" style="--t:'+tints[i%4]+'">'+arts[i%4]+'</div><button class="tick '+(chosen.has(i)?'check':'')+'" aria-label="Select '+esc(r.name)+'" aria-pressed="'+chosen.has(i)+'" onclick="toggle('+i+')">'+(chosen.has(i)?'✓':'+')+'</button><div class=info><h3>'+esc(r.name)+'</h3><div class=spread><small>'+dur(i)+' min · '+r.steps.length+' steps</small><button class=plain onclick="editor('+i+')">Edit ↗</button></div></div></article>').join('')+'</div>')+'</section><aside><div class="box dark"><div class=label>Kitchen setup</div><h2>'+chosen.size+' dishes selected</h2>'+settings()+'<div class="spread rule"><div><small>Start cooking</small><h3>'+(chosen.size?clock(base):'—')+'</h3></div><div class=right><small>Cooking time</small><h3>'+span+' min</h3></div></div><p>'+(chosen.size?'Includes a 5-minute buffer before serving.':'Choose a dish to get started.')+'</p><button class=gold '+(!chosen.size?'disabled':'')+' onclick="'+(screen?'start()':'go(1)')+'">'+(screen?'Start cooking':'Review meal plan')+' &nbsp; →</button></div><div class=box><h3>'+(screen?'Practice mode':'On your menu')+'</h3>'+(screen?'<p>One real second represents one kitchen minute at 60×. Each timer runs independently. Confirm a step to release its cook and equipment. You can pause or skip forward.</p>':[...chosen].map(i=>'<div class="spread line"><span style="overflow-wrap:anywhere"><i class=dot style="background:'+hues[i%4]+'"></i>'+esc(recipes[i].name)+'</span><button class=plain aria-label="Remove from menu" onclick="toggle('+i+')">×</button></div>').join('')+'<small>Recipes stay in this tab until reloaded.</small>')+'</div><button class=plain onclick="incident()">Try the burner failure demo →</button></aside></div>'
+}
+function toggle(i){chosen.has(i)?chosen.delete(i):chosen.add(i);draw()}
+function addStep(s=step('',5)){let el=document.createElement('div');el.className='step';el.innerHTML='<div class=spread><input aria-label="Step name" required maxlength=65 placeholder="e.g. Chop onions" value="'+esc(s.name)+'"><button type=button class=plain onclick="if(this.closest(\'.step\').parentNode.children.length>1)this.closest(\'.step\').remove()">×</button></div><div class=row><input aria-label="Minutes" type=number required min=1 max=180 value="'+s.m+'"> min <select aria-label="Equipment"><option>No burner</option><option '+(s.b?'selected':'')+'>Burner</option></select><label><input type=checkbox '+(s.a?'checked':'')+'> Hands-on</label></div>';$('steps').append(el)}
+function editor(i=-1){
+let r=recipes[i]||{name:'',ing:'',steps:[step('',5)]}
+modal.innerHTML='<form id=recipe><div class=spread><h2>'+(i<0?'New family recipe':'Edit recipe')+'</h2><button type=button class=plain onclick="modal.close()">✕</button></div><label>Dish name</label><input required maxlength=42 placeholder="Amma’s biryani" value="'+esc(r.name)+'"><label>Ingredients and quantities</label><textarea rows=2 placeholder="Rice, onions, spices…">'+esc(r.ing)+'</textarea><label>Steps in cooking order</label><small>Uncheck Hands-on for a waiting step like soaking. A selected burner stays occupied.</small><div id=steps></div><button type=button class=tiny onclick="addStep()">＋ Add step</button><div class=row style="margin-top:20px"><button class=green>Save to menu</button>'+(i>=0?'<button value=copy>Save a copy</button>':'')+(i>=4?'<button type=button onclick="removeDish('+i+')">Delete</button>':'')+'</div></form>'
+r.steps.forEach(addStep)
+$('recipe').onsubmit=e=>{e.preventDefault();let name=modal.querySelector('input').value.trim(),steps=[...modal.querySelectorAll('.step')].map(el=>step(el.querySelector('input').value.trim(),+el.querySelector('[type=number]').value,el.querySelector('select').selectedIndex,+el.querySelector('[type=checkbox]').checked))
+if(!name||steps.some(s=>!s.name))return alert('Give the recipe and each step a name.')
+let key=i<0||e.submitter?.value==='copy'?recipes.length:i
+recipes[key]={name,steps,ing:modal.querySelector('textarea').value};if(key!==i)chosen.delete(i);chosen.add(key);modal.close();draw()}
+modal.showModal()}
+function removeDish(i){recipes.splice(i,1);chosen=new Set([...chosen].filter(k=>k!==i).map(k=>k>i?k-1:k));modal.close();draw()}
+function forecast(){
+ const copy=schedule(jobs.map(j=>({...j})),now,true)
+ return Math.max(now,...copy.map(j=>j.end))
+}
+function nextEvent(){return Math.min(...jobs.map(j=>j.state==='active'&&j.end>now?j.end:j.state==='wait'&&j.start>now?j.start:Infinity),...Object.values(breaks).filter(t=>t>now))}
+function release(){
+schedule(jobs,now)
+for(let j of jobs)if(j.state==='wait'&&j.start<=now)j.state='active'
+}
+function start(){let p=plan();jobs=p.a;origin=due-p.span-5;now=0;running=true;paused=false;msg='';release();go(2)}
+function incident(){
+let make=(i,name,m,k,c,u)=>({name,m,i,k:0,id:'x'+i,a:1,b:1,state:k,start:0,end:m*60,c,u})
+backup={recipes,chosen,cooks,burners,due}
+recipes=[{name:'Paneer curry'},{name:'Jeera rice'},{name:'Paal payasam'}];chosen=new Set([0,1,2]);cooks=burners=2;due=780;origin=750;now=900;running=paused=true
+jobs=[make(0,'Finish curry',25,'active',1,1),make(1,'Cook rice',15,'done',2,2),make(2,'Stir payasam',10,'wait',2,2)]
+lost=2;msg='Burner 2 failed just after the rice finished. Curry needs burner 1 until 12:55 PM. Choose when to serve.';schedule(jobs,now);go(2)}
+let backup=null,later=false
+function reset(){if(backup){({recipes,chosen,cooks,burners,due}=backup);backup=null}lost=0;later=false;breaks={};msg='';paused=true;running=false;go(0)}
+function advance(s){
+ const next=nextEvent()
+ if(s===Infinity&&!Number.isFinite(next))return
+ now=Math.min(next,now+s)
+ release()
+ live()
+}
+function done(k,rest=false){
+let j=jobs[k],left=j.end-now
+if(left>0&&j.c&&rest===false){
+modal.innerHTML='<h2>Finished early</h2><p>Cook '+j.c+' has '+fmt(left)+' left in this slot. A break keeps the original end time reserved for this cook.</p><div class=row style="margin-top:20px"><button class=green onclick="done('+k+',1)">Continue now</button><button onclick="done('+k+',2)">Take a break</button><button class=plain onclick="modal.close()">Cancel</button></div>';modal.showModal();live();return}
+if(rest===2&&left>0)breaks[j.c]=j.end
+modal.close();j.end=now;j.state='done';msg=rest===2&&left>0?'Cook '+j.c+' is on a break until '+clock(origin+breaks[j.c]/60)+'.':'Step completed. The next available tasks have been assigned.'
+release();live()}
+function delay(k){later=false;jobs[k].end=Math.max(now,jobs[k].end)+300;msg='Added five minutes. Check the new finish time below.';release();live()}
+function outage(){later=false
+if(lost){lost=0;msg='Burner restored.'}
+else{let free=Array.from({length:burners},(_,i)=>i+1).filter(n=>!jobs.some(j=>j.state==='active'&&j.u===n))
+if(!free.length||burners===1){msg='No spare burner to disable. This simulation only removes an idle burner when another can stay in use.';return live()}
+lost=free.at(-1);msg='Burner '+lost+' is offline. Remaining steps have been reassigned.'}
+schedule(jobs,now);live()}
+
+function live(){
+let active=jobs.filter(j=>j.state==='active'),waiting=jobs.filter(j=>j.state==='wait').sort((a,b)=>a.start-b.start),finished=jobs.filter(j=>j.state==='done'),end=forecast(),all=finished.length===jobs.length,confirm=active.some(j=>j.end<=now),over=Math.ceil(origin+end/60-due)
+if(all)paused=true
+main.innerHTML='<div class="spread hero"><div><div class=label>03 &nbsp; / &nbsp; Live kitchen</div><h1>'+(all?'Feast complete!':'Cooking together')+'</h1></div><button onclick="reset()">← Back to menu</button></div><div class=split><section><div class="box stage"><div class=spread><div><small>Kitchen clock</small><h2 id=clock>'+clock(origin+now/60)+'</h2></div><div class=right><b>'+finished.length+' / '+jobs.length+' complete</b><br><small>'+(all?'All done':(paused?'Paused':'Running')+(confirm?' · Check timers':''))+'</small></div></div><div class=track><i style="width:'+100*finished.length/jobs.length+'%"></i></div>'+(all?'':'<div class=row><button class=green  onclick="paused=!paused;live()">'+(paused?'▶ Resume':'Ⅱ Pause')+'</button><button  onclick="advance(300)">+5 min</button><button  '+(!isFinite(nextEvent())?'disabled':'')+' onclick="advance(Infinity)" >Next event →</button><select aria-label="Simulation speed" class=tiny onchange="speed=+this.value">'+[1,10,30,60].map(x=>'<option value="'+x+'" '+(speed===x?'selected':'')+'>'+x+'×</option>').join('')+'</select></div>')+'</div>'+(msg?'<div class=alert>'+esc(msg)+'</div>':'')+(backup&&!later&&lost&&!all&&now===900&&waiting.length?'<div class="box"><h3>Keep lunch on time?</h3><p>Serve the mains at '+clock(due)+' and dessert at '+clock(origin+end/60)+', or wait for everything.</p><div class=row style="margin-top:12px"><button class=green onclick="choose(1)">Dessert later</button><button onclick="choose(2)">Serve together</button></div></div>':'')+
+(all?'<div class=finish>All dishes finished at '+clock(origin+now/60)+'.</div>':'<h2>Happening now</h2>')+active.map(j=>'<div class="box live '+(j.end<=now?'pending':'')+'"  style="--c:'+hues[j.i%4]+'"><div class=label>'+res(j)+'</div><div class="spread hero"><div class=fill style="overflow-wrap:anywhere"><h3>'+esc(j.name)+'</h3><p>'+title(j)+'</p></div><div class=right><div class=timer id=t'+jobs.indexOf(j)+'>'+fmt(Math.max(0,j.end-now))+'</div><small>'+(j.end<=now?'Time’s up · confirm this step':'min : sec remaining')+'</small></div></div><div class=track><i id=p'+jobs.indexOf(j)+' style="width:'+Math.min(100,100*(now-j.start)/(j.end-j.start))+'%"></i></div><div class=row><button class=green onclick="done('+jobs.indexOf(j)+')">'+(j.end<=now?'Confirm done':'Finish early')+'</button><button onclick="delay('+jobs.indexOf(j)+')">Need 5 min more</button></div></div>').join('')+Object.entries(breaks).filter(([c,t])=>t>now).map(([c,t])=>'<div class=finish>Cook '+c+' · Break until '+clock(origin+t/60)+'</div>').join('')+
+'<div class=box><h3>Completed steps</h3>'+finished.map(j=>'<div class="line spread"><span>✓ '+esc(j.name)+'</span><small>'+clock(origin+j.end/60)+'</small></div>').join('')+(finished.length?'':'<p>Confirm each step when it’s done.</p>')+'</div></section><aside><div class="box dark"><div class=label>Serving forecast</div><h2 id=eta>'+(later===1?'Lunch at '+clock(due):'Ready at '+clock(origin+end/60))+'</h2><p id=buffer>'+(later===1?'Dessert at '+clock(origin+end/60):'Target '+clock(due)+' · '+(over>0?over+' min late':-over+' min spare'))+'</p><div class="spread rule" style="margin-top:15px"><span>Time to finish</span><b id=remain>'+fmt(end-now)+'</b></div>'+(confirm?'<small>Estimate assumes you confirm expired steps now.</small>':'')+'</div><div class=box><h3>Up next</h3><div class=list>'+waiting.map(j=>'<div class="line spread"><div style="overflow-wrap:anywhere"><small>'+title(j)+' · '+(isFinite(j.start)?res(j):'Waiting for confirmation')+'</small><br><b>'+esc(j.name)+'</b></div><small style="white-space:nowrap">'+(isFinite(j.start)?clock(origin+j.start/60):'On hold')+'</small></div>').join('')+(waiting.length?'':'<p>No more steps in the queue.</p>')+'</div></div>'+(all?'':'<div class=box><h3>Kitchen equipment</h3>'+Array.from({length:burners},(_,i)=>'<div class="line spread"><b>Burner '+(i+1)+'</b><small>'+(lost===i+1?'Offline':active.find(j=>j.u===i+1)?'In use':'Free')+'</small></div>').join('')+'<button class=tiny onclick="outage()">'+(lost?'Restore burner':'Simulate burner failure')+'</button></div>')+'</aside></div>'
+}
+function choose(n){paused=false;later=n;msg=n===1?'Mains at 1 PM. Dessert will follow.':'Everyone will be served together.';release();live()}
+setInterval(()=>{
+ if(!running||paused)return
+ if(now+speed>=nextEvent())return advance(speed)
+ now+=speed
+ $('clock').textContent=clock(origin+now/60)
+ const end=forecast(),over=Math.ceil(origin+end/60-due)
+ $('remain').textContent=fmt(end-now)
+ $('eta').textContent=later===1?'Lunch at '+clock(due):'Ready at '+clock(origin+end/60)
+ $('buffer').textContent=later===1?'Dessert at '+clock(origin+end/60):'Target '+clock(due)+' · '+(over>0?over+' min late':-over+' min spare')
+ jobs.forEach((j,k)=>{if(j.state==='active'&&j.end>now){
+   $('t'+k).textContent=fmt(j.end-now)
+   $('p'+k).style.width=100*(now-j.start)/(j.end-j.start)+'%'
+ }})
+},1000)
+draw()
+</script></html>

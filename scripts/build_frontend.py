@@ -11,6 +11,7 @@ MODULES = [
     "app",
     "art",
     "common",
+    "cloud",
     "editor",
     "live",
     "modes",
@@ -19,7 +20,7 @@ MODULES = [
     "storage",
     "time",
 ]
-FILES = ["index.html", "style.css", *(f"js/{m}.js" for m in MODULES)]
+FILES = ["index.html", "style.css", "auth.json", *(f"js/{m}.js" for m in MODULES)]
 TARGET = DIST / "virundhombal-frontend.zip"
 
 

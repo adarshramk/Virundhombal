@@ -13,12 +13,14 @@ ASSETS = {
     "/index.html": "index.html",
     "/style.css": "style.css",
     "/config.js": "config.js",
+    "/auth.json": "auth.json",
     **{
         f"/js/{name}.js": f"js/{name}.js"
         for name in (
             "app",
             "art",
             "common",
+            "cloud",
             "editor",
             "plan",
             "live",
@@ -44,6 +46,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(200)
                 mime = {
                     ".js": "text/javascript",
+                    ".json": "application/json",
                     ".html": "text/html",
                     ".css": "text/css",
                 }[asset.suffix]

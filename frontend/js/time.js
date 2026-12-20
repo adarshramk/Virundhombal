@@ -106,18 +106,20 @@ export function summary(run) {
     ends = plan.tasks.map((r) => r.finish);
   const planned = Math.max(...ends) - Math.min(...starts);
   const count = (kind) => events.filter((e) => e.kind === kind).length;
+  const cooks = activityTotals(run);
   return {
+    cooks,
     id: run.view.session_id,
     mode: run.mode,
     dishes: run.recipes.length,
     names: run.recipes.map((r) => r.name),
     tasks: Object.keys(completed).length,
     planned,
-    breakTime:
+    breakTime: (run.activities??[]).reduce((n,a)=>n+(a.kind==="break"?a.end-a.start:0),0)+(
       run.view.break_history?.reduce(
         (sum, b) => sum + (b.end ?? Math.min(finish, b.until)) - b.start,
         0,
-      ) ?? breakLog(events, finish).total,
+      ) ?? breakLog(events, finish).total),
     elapsed: finish - events[0].at,
     deadline: plan.inputs.kitchen.deadline,
     finish,
@@ -162,4 +164,46 @@ export function cookStatus(s, cook) {
   if (breaks[cook]) return "On break";
   if (occupied[cook]) return "Working";
   return "Available";
+}
+
+// Personal activities consume only an existing gap. They never reserve resources.
+export function switchActivity(run,cook,kind,at){
+ const slot=run.early[cook];
+ if(!slot?.until)return;
+ const end=Math.min(at,slot.until);
+ if(![undefined,null,"break","cleanup","organise"].includes(kind))return;
+ if(slot.kind && end>slot.start)(run.activities??=[]).push({cook,kind:slot.kind,start:slot.start,end});
+ slot.kind=kind;
+ slot.start=end;
+ if(end===slot.until)delete run.early[cook];
+}
+export function reconcile(run,at){
+ const s=run.view;
+ for(const [cook,slot] of Object.entries(run.early)){
+ const next=Object.values(s.accepted).filter(r=>!s.active[r.task_id]&&!s.completed[r.task_id]&&r.allocations.Cook?.includes(cook)).sort((a,b)=>a.start-b.start)[0];
+ const end=Math.min(slot.until??Infinity,next?.start??at);
+ if(!slot.task||!next||end<=at||s.resources.occupied[cook]||s.resources.breaks[cook]||s.resources.offline.includes(cook)||s.state==="COMPLETED"){
+ switchActivity(run,cook,null,Math.min(at,end));
+ delete run.early[cook];
+ }else{
+ slot.until=end;
+ slot.next=next.task_id;
+ }
+ }
+}
+export function activityTotals(run){
+ const s=run.view,events=s.snapshot.events, result={};
+ for(let i=1;i<=s.snapshot.plan.inputs.kitchen.cooks;i++){
+ const cook="Cook-"+i, totals=result[cook]={cooking:0,break:0,cleanup:0,organise:0,idle:0};
+ let available=s.now-events[0].at;
+ for(const e of events)if(e.target===cook){
+ if(e.kind==="COOK_UNAVAILABLE")available-=s.now-e.at;
+ if(e.kind==="COOK_AVAILABLE")available+=s.now-e.at;
+ }
+ for(const r of [...(s.work_segments??[]), ...Object.values(s.completed)])if(r.allocations?.Cook?.includes(cook))totals.cooking+=r.finish-r.start;
+ for(const b of s.break_history??[])if(b.cook===cook) totals.break+=(b.end??Math.min(s.now,b.until))-b.start;
+ for(const a of run.activities??[])if(a.cook===cook) totals[a.kind]+=a.end-a.start;
+ totals.idle=Math.max(0,available-totals.cooking-totals.break-totals.cleanup-totals.organise);
+ }
+ return result;
 }

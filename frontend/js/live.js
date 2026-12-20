@@ -19,7 +19,7 @@ import {
   serviceClock,
   breakLog,
   cookStatus,
-  earlyChoice,
+earlyChoice,reconcile,switchActivity,
   needsDecision,
   recordHistory,
   wallLabel,
@@ -33,6 +33,15 @@ const rows = (s) => Object.values(s.accepted).sort((a, b) => a.start - b.start);
 const incoming = (s) =>
   rows(s).filter((r) => !s.completed[r.task_id] && !s.active[r.task_id]);
 const count = (s) => Object.keys(s.completed).length;
+const activities={break:["Take a break","On break","Relax until your next task.","End break"],cleanup:["Quick cleanup","Cleaning","Clean utensils and your workspace.","Finish cleanup"],organise:["Get organised","Getting organised","Gather ingredients or utensils for your next task.","Finish organising"]};
+function popup(run,cook){
+const slot=run.early[cook];
+if(!slot||slot.until<=now(run))return;
+const tasks=lookup(run.recipes),t=tasks.get(slot.task),next=tasks.get(slot.next);
+show("You’ve finished early!",`<div data-choice="${cook}"><p>${cook} · ${esc(t.dish)} · ${esc(t.name)} completed</p><h3>You have ${duration(slot.until-now(run)).trim()} available.</h3><p>How would you like to use this time?</p>
+${Object.entries(activities).map(([key,[label,,hint]])=>`<div class="line spread wrap">${btn("activity",label,cook+"|"+key,key==="break"?"green":"")}<small>${hint}</small></div>`).join("")}
+<p>Next task · ${esc(next.dish)} · ${esc(next.name)}</p><b>Starts in <span data-until="${slot.until}">${countdown(slot.until-now(run))}</span></b></div>`);
+}
 function waiting(s, cook, tasks, row) {
   if (s.state === "PAUSED") return "Kitchen paused";
   if (
@@ -43,7 +52,7 @@ function waiting(s, cook, tasks, row) {
     return "Can resume interrupted work · Review changes";
   if (s.recovery_required)
     return "Waiting for recovery or resource availability";
-  if (!row) return "No further work assigned";
+  if (!row) return "All assigned tasks completed";
   const t = tasks.get(row.task_id);
   const parent = t.dependencies
     .map((id) => t.recipe_id + "/" + id)
@@ -63,13 +72,13 @@ function cookList(run, tasks) {
     { length: s.snapshot.plan.inputs.kitchen.cooks },
     (_, i) => {
       const cook = "Cook-" + (i + 1),
-        state = cookStatus(s, cook),
+        slot=run.early[cook],state = slot?.until?(activities[slot.kind]?.[1]??"Free"):cookStatus(s, cook),
         key = s.resources.occupied[cook];
       const row = incoming(s).find((r) => r.allocations.Cook?.includes(cook));
       const ready =
         row && s.ready.includes(row.task_id) && !s.recovery_required;
-      const until = key ? s.active[key].finish : s.resources.breaks[cook];
-      const description = key
+      const until = slot?.until ?? (key ? s.active[key].finish : s.resources.breaks[cook]);
+      const description = slot?.until ? "Next · "+tasks.get(slot.next).name : key
         ? tasks.get(key).name
         : state === "Available"
           ? waiting(s, cook, tasks, row)
@@ -89,16 +98,7 @@ function kitchenCards(run, tasks) {
       : next.filter((r) => s.ready.includes(r.task_id));
   const upcoming = (cook) =>
     next.find((r) => r.allocations.Cook?.includes(cook));
-  const inline = new Set(
-    ready.filter((row) =>
-      row.allocations.Cook?.some(
-        (c) => run.early[c]?.task && upcoming(c) === row,
-      ),
-    ),
-  );
-  const cards = ready
-    .filter((r) => !inline.has(r))
-    .map((r) => {
+  const cards = ready.map((r) => {
       const t = tasks.get(r.task_id);
       return `<article class="box live ready" data-ready="${r.start}"><div class=label>${esc(t.dish)} · Ready</div><h3>${esc(t.name)}</h3><p>${esc(t.description)}</p><p>${duration(r.finish - r.start)} · ${esc(units(r))}</p>${btn("startTask", "Start task", r.task_id, "green")}</article>`;
     })
@@ -120,14 +120,15 @@ function kitchenCards(run, tasks) {
           ? `<p>Up next · ${esc(task.dish)} · ${esc(task.name)} · ${duration(row.finish - row.start)} <span data-wait="${row.start}"></span></p>`
           : "";
         const decision = run.early[cook];
-        if (decision?.task && s.state === "RUNNING" && !end) {
-          const eligible = ready.includes(row);
-          const reason = waiting(s, cook, tasks, row);
-          return `<article class="box live" data-early="${cook}"><div class=label>${cook} · Completed ${duration(decision.saved).trim()} early</div>
- <h3>${esc(tasks.get(decision.task).name)}</h3><small>Planned ${duration(decision.estimate)} · Actual ${duration(decision.actual)}</small>
- ${info}<p ${eligible ? 'data-opportunity="' + row.start + '"' : ""}>${esc(reason)}</p>
- <div class=row>${eligible ? `<span data-ready="${row.start}">${btn("startTask", "Start next task", row.task_id, "green")}</span>` : ""}${btn("suggestBreak", "Take a " + duration(decision.saved).trim() + " break", cook)}${btn("takeBreak", "Custom break", cook)}${btn("dismissEarly", "Dismiss", cook, "plain")}</div></article>`;
-        }
+if(decision?.until && s.state==="RUNNING"&&!end){
+const activity=activities[decision.kind],t=tasks.get(decision.task);
+return `<article class="box live" ${decision.kind==="break"?'data-break="'+cook+'"':""} data-early="${cook}" data-span="${decision.until-(decision.start??decision.finish-decision.saved)}" data-gap="${decision.until}">
+<div class=label>${cook} · ${esc(t.dish)} · ${esc(t.name)} completed</div>
+<h3>${activity?.[1]??"Free until your next task"}</h3>${activity?"<p>"+activity[2]+"</p>":""}
+<div class=timer data-until="${decision.until}"></div><div class=track><i></i></div>${info}
+<div class="row controls">${activity?btn("stopActivity",activity[3],cook,"green"):""}${decision.savedGap>=60?btn("choose",activity?"Change activity":"Choose activity",cook):""}</div></article>`;
+}
+if(!row&&!end)return "";
         if (!end)
           return s.state === "RUNNING" && !s.recovery_required
             ? `<div class="box controls">${esc(cook)} ${btn("takeBreak", "Take a break", cook)}${info}</div>`
@@ -237,8 +238,8 @@ export function tick(run) {
       time < +el.dataset.wait
         ? " · in " + countdown(el.dataset.wait - time)
         : "";
-  for (const el of document.querySelectorAll("[data-break]")) {
-    const left = s.resources.breaks[el.dataset.break] - time;
+  for (const el of document.querySelectorAll("[data-break],[data-gap]")) {
+    const left = (el.dataset.gap??s.resources.breaks[el.dataset.break]) - time;
     el.querySelector(".timer").textContent =
       left > 0 ? countdown(left) : "Returning…";
     el.querySelector(".track i").style.width =
@@ -387,28 +388,24 @@ export function liveController(d, save, render) {
       d.run.resolution = { ...d.run.pending, state: "superseded" };
       d.run.pending = null;
     }
-    if (action === "accept" && data.continuation) {
-      for (const cook of data.continuation.row.allocations.Cook || [])
-        delete d.run.early[cook];
-    }
-    if (event?.kind === "TASK_COMPLETED") {
-      const row = old.view.active[event.target];
-      const choice = earlyChoice(row, event.at);
-      if (choice && result.state === "RUNNING")
-        for (const cook of row.allocations.Cook || [])
-          d.run.early[cook] = choice;
-    }
-    if (event?.kind === "BREAK_STARTED") delete d.run.early[event.target];
-    if (["TASK_STARTED", "TASK_RESUMED"].includes(event?.kind))
-      for (const cook of result.active[event.target].allocations.Cook || [])
-        delete d.run.early[cook];
+const prompts=[];
+if(event?.kind==="TASK_COMPLETED" && result.state==="RUNNING"){
+const row=old.view.active[event.target],choice=earlyChoice(row,event.at);
+if(choice)for(const cook of row.allocations.Cook??[]){
+ d.run.early[cook]={...choice};prompts.push(cook);
+}
+}
+reconcile(d.run,result.now);
+for(const cook of prompts){const slot=d.run.early[cook];if(slot)slot.savedGap=slot.until-result.now;}
     if (result.state === "COMPLETED") {
       d.recent = recordHistory(d.recent, d.run);
       sound.play("complete");
     } else if (result.state === "PAUSED") sound.silence();
     await save(d);
     render();
-    return result;
+const first=prompts.find(c=>d.run.early[c]?.until-now(d.run)>=60);
+if(first&&!result.recovery_required)popup(d.run,first);
+return result;
   }
   async function event(
     kind,
@@ -437,9 +434,9 @@ export function liveController(d, save, render) {
   function due() {
     return (
       d.run?.view.state === "RUNNING" &&
-      Object.values(d.run.view.resources.breaks).some(
+      (Object.values(d.run.early).some(x=>x.until<=now(d.run))||Object.values(d.run.view.resources.breaks).some(
         (end) => end <= now(d.run),
-      )
+      ))
     );
   }
   async function review(reason = "manual") {
@@ -458,7 +455,6 @@ export function liveController(d, save, render) {
       split = f.choices["split dessert"];
     const gain = split ? together.metrics.serve - split.metrics.serve : 0;
     const early =
-      reason === "early" ||
       reason === "restoreUnit" ||
       (reason === "start" &&
         s.now <
@@ -629,13 +625,17 @@ export function liveController(d, save, render) {
         restored.session_id !== s.session_id
       )
         throw Error("Cannot restore this kitchen.");
-      run.view = restored;
+      run.view = restored; reconcile(run,now(run)); await save(d);
       return;
     }
     if (a === "expireBreak") {
       if (!due()) return;
       const time = now(run);
-      await post("restore", { at: time });
+      const choice=modal.querySelector("[data-choice]")?.dataset.choice;
+reconcile(run,time);
+if(choice&&!run.early[choice])modal.close();
+if(!Object.values(s.resources.breaks).some(end=>end<=time)){await save(d);render();return;}
+await post("restore", { at: time });
       if (
         d.run.view.recovery_required &&
         !modal.open &&
@@ -647,18 +647,11 @@ export function liveController(d, save, render) {
     }
     if (a === "cookState")
       return act(s.resources.offline.includes(k) ? "restoreUnit" : "fail", k);
-    if (a === "dismissEarly") {
-      delete run.early[k];
-      await save(d);
-      render();
-      return;
-    }
-    if (a === "suggestBreak") {
-      if (!run.early[k]?.saved || cookStatus(s, k) !== "Available") return;
-      breakRevision = s.revision;
-      breakApproval = null;
-      return act("breakMinutes", k + "|saved");
-    }
+if(a==="choose")return popup(run,k);
+if(a==="activity"||a==="stopActivity"){
+ const [cook,kind]=k.split("|");
+ switchActivity(run,cook,kind,now(run));modal.close();await save(d);render();return;
+}
     if (a === "takeBreak") {
       breakRevision = s.revision;
       breakApproval = null;
@@ -780,12 +773,12 @@ export function liveController(d, save, render) {
       return;
     }
     if (a === "done") {
+      if(!s.active[k])return;
       const at = now(run),
         early = at < s.active[k].finish;
       await event("TASK_COMPLETED", k, 0, early ? "early" : "", at);
       if (d.run.view.state === "COMPLETED") return;
-      if (early || d.run.view.recovery_required)
-        return review(early ? "early" : "completed");
+      if (d.run.view.recovery_required) return review("completed");
       return;
     }
     if (a === "more") {

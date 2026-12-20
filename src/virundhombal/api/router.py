@@ -69,7 +69,7 @@ def inspect_json(x, depth=0):
             inspect_json(v, depth + 1)
 
 
-def route(method, target, headers=None, body=b"", request_id=None, problem=None):
+def route(method, target, headers=None, body=b"", request_id=None, problem=None, identity=None):
     meta = {"api_version": "v1", "request_id": request_id or uuid4().hex}
     headers = {k.lower(): v for k, v in (headers or {}).items()}
     response = {
@@ -85,8 +85,8 @@ def route(method, target, headers=None, body=b"", request_id=None, problem=None)
         response.update(
             {
                 "Access-Control-Allow-Origin": origin,
-                "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-                "Access-Control-Allow-Headers": "Content-Type",
+                "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type, Authorization",
             }
         )
     try:
@@ -96,7 +96,8 @@ def route(method, target, headers=None, body=b"", request_id=None, problem=None)
             raise Problem(413, "TOO_LARGE", "Request exceeds byte limit")
         url = urlsplit(target)
         path = unquote(url.path).removeprefix(PREFIX)
-        expected = ROUTES.get(path)
+        private = path == "me/recipes" or (path.startswith("me/recipes/") and path.count("/") == 2)
+        expected = method if private and method in ("GET", "POST", "PUT", "DELETE", "OPTIONS") else ROUTES.get(path)
         if path.startswith("recipes/") and path.count("/") == 1 and not expected:
             expected = "GET"
         if not url.path.startswith(PREFIX) or not expected:
@@ -108,7 +109,7 @@ def route(method, target, headers=None, body=b"", request_id=None, problem=None)
             raise Problem(405, "METHOD_NOT_ALLOWED", "Unsupported method")
         else:
             payload = {}
-            if method == "POST":
+            if method in ("POST", "PUT"):
                 if (
                     headers.get("content-type", "").split(";")[0].strip().lower()
                     != "application/json"
@@ -123,7 +124,11 @@ def route(method, target, headers=None, body=b"", request_id=None, problem=None)
                     raise Problem(
                         400, "INVALID_JSON", "Expected bounded UTF-8 JSON object"
                     ) from None
-            data = invoke(path, dict(parse_qsl(url.query, max_num_fields=32)), payload)
+            if private:
+                from ..services.cloud import handle
+                data = handle(method, path, payload, identity)
+            else:
+                data = invoke(path, dict(parse_qsl(url.query, max_num_fields=32)), payload)
         result = {"success": True, "data": encode(data), "meta": meta}
         return (
             200,
