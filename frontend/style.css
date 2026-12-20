@@ -929,3 +929,114 @@ progress {
     scroll-behavior: auto !important;
   }
 }
+.modeTools {
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.modeTools .tag {
+  margin-right: auto;
+}
+.stage .modeTools button {
+  min-height: 38px;
+  padding: 8px 13px;
+}
+.preferences label {
+  display: block;
+  margin: 16px 0;
+}
+.preferences input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  vertical-align: middle;
+  accent-color: #237759;
+}
+.preferences input[type="range"] {
+  display: block;
+  width: 100%;
+  accent-color: #237759;
+}
+#alertText {
+  position: fixed;
+  z-index: 30;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #153f30;
+  color: #fffbe8;
+  padding: 13px 20px;
+  border-radius: 16px;
+  max-width: 92vw;
+  width: max-content;
+  pointer-events: none;
+  box-shadow: 0 6px 24px #0002;
+}
+#activities {
+  scroll-margin-top: 110px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .celebration {
+    animation: arrive 0.4s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0.3;
+      transform: translateY(8px);
+    }
+  }
+}
+@media (max-width: 520px) {
+  .mode {
+    gap: 4px;
+  }
+  .mode button {
+    font-size: 12px;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 6px;
+  }
+  .stage button,
+  .live button,
+  .stage .modeTools button {
+    min-height: 44px;
+  }
+  .stage .modeTools button {
+    padding: 7px 10px;
+  }
+  .modeTools {
+    margin-bottom: 7px;
+  }
+}
+#advanced > summary {
+  padding: 12px 0;
+  font-size: 15px;
+}
+#kitchen > .settings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#kitchen > label input {
+  margin-left: 10px;
+}
+.live.ready {
+  border-top: 3px solid #43815d;
+}
+.live[hidden] {
+  display: none;
+}
+.live button {
+  min-height: 44px;
+}
+.live .timer {
+  font-variant-numeric: tabular-nums;
+}
+#liveAlert:not([hidden]) {
+  display: block;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+#liveAlert:empty {
+  margin-top: 0;
+}
+.stage button {
+  min-height: 42px;
+}

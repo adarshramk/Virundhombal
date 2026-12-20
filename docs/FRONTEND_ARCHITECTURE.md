@@ -14,6 +14,9 @@ Open http://127.0.0.1:8000/ after starting the [local development server](LOCAL_
 | js/editor.js | Personal copies, local ingredients, stable step keys, sequence editing and validation |
 | js/plan.js | Kitchen settings, scheduling payload, timeline lanes, row details and optional insights |
 | js/live.js | Session events, recovery decisions, local countdowns and live resource views |
+| js/modes.js | Local start choices, validated date changes and meal summaries |
+| js/time.js | Wall clock, time zone formatting, break intervals and history |
+| js/notifications.js | Web Audio cues, visual equivalents and deduplication |
 | js/storage.js | Serialized IndexedDB transactions and version checks |
 
 The original HTML stays in reference and is never served. The approved header, typography, colors, cards, dark theme and visual proportions carry over. The application adds recipe filtering, a mobile kitchen shortcut, a larger editor and explicit recovery choices. The local server serves an exact allowlist of static files inside frontend. A new module must also be added to that list.
@@ -26,9 +29,9 @@ Changing a planning input clears the candidate, advances a generation counter an
 
 ## Cooking
 
-Start cooking confirms the recommended logical start and begins real-time countdowns immediately. This is a logical kitchen clock and does not wait until the device's wall clock reaches the scheduled hour. The exact accepted plan goes to sessions/start. Due eligible tasks start through individual TASK_STARTED events. Starts follow accepted timestamps and assignments. Overdue dispatch after a delayed browser tick triggers synchronization instead of silently inventing work. For explicitly accepted immediate recovery steps the preview timestamp is the countdown origin, as the dialog states.
+The consumer kitchen uses real device time. Start cooking opens the accepted schedule directly when on time. Start task records a physical action, while Mark as completed confirms the actual finish. The browser renders independent countdowns from timestamps, clamps them at zero and keeps overdue time separate. Explicit pause freezes rendering time until reconciliation. See [Live Kitchen](LIVE_KITCHEN.md), [break management](BREAK_MANAGEMENT.md) and [notifications](NOTIFICATIONS.md).
 
-Each redraw calculates logical now from the last confirmed timestamp plus whole elapsed seconds since its saved browser anchor. Remaining seconds clamp at zero. Overdue time is separate. Other timers continue through dialogs. An explicit pause freezes logical time. The browser sends events for actual transitions and requests synchronization after navigation or restoration. It never posts per-second countdown updates.
+IndexedDB retains the workspace and a checked replay snapshot. Session metadata includes the clock origin, time zone, early finish opportunities, pending decision identity, resolved revision, serving agreement and notification records. The five most recent physical meal summaries are saved on completion and accessible from the cookbook. Pre-release virtual runs are retained separately. Theme and alert preferences use localStorage.
 
 Recovery first records progress or disruption as a fact. The browser submits the selected proposal with its revision and ID. A rejected plan preserves confirmed work. Blocked sessions offer individually validated continuation and explicit restart or confirmed remaining duration. A conditional projection does not release a resource. Use one active cooking tab. See [storage behavior](BROWSER_STORAGE.md).
 

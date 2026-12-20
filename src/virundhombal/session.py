@@ -325,6 +325,14 @@ class Session:
                     self.breaks[e.request.cook] = e.request.break_until
                 self.dirty = False
             return
+        if kind == "BREAK_EXTENDED":
+            check(k in self.breaks and e.seconds > 0, "Expected an active break")
+            check(
+                self.breaks[k] + e.seconds <= 172800, "Break outside planning horizon"
+            )
+            self.breaks[k] += e.seconds
+            self.dirty = True
+            return
         if kind in ("BREAK_STARTED", "BREAK_ENDED"):
             check(k in self.units["Cook"], "Unknown cook")
             if kind == "BREAK_STARTED":
@@ -335,6 +343,7 @@ class Session:
                     and e.seconds > 0,
                     "Cook cannot take break",
                 )
+                check(self.now + e.seconds <= 172800, "Break outside planning horizon")
                 self.breaks[k] = self.now + e.seconds
                 self.dirty = True
             else:
@@ -394,6 +403,22 @@ class Session:
             return
         if kind == "TASK_STARTED":
             row = self.current[k]
+            if e.choice == "confirm" and self.now > row.start:
+                check(self.status(k) == "READY", "Task is no longer available")
+                finish = self.now + self.remaining[k]
+                check(
+                    all(
+                        finish <= a or self.now >= b
+                        for u in row.cook_ids + row.equipment_ids
+                        for a, b in self.calendar.get(u, ())
+                    ),
+                    "Calendar collision",
+                )
+                # Keep the physical assignment the cook confirmed. Replan only future work.
+                row = replace(row, start=self.now, finish=finish)
+                self.running[k] = row
+                self.dirty = True
+                return
             check(
                 self.status(k) == "READY" and self.now == row.start,
                 "Task unavailable or requires new forecast",

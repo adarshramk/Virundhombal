@@ -177,6 +177,55 @@ def describe(s, plan, previous=0):
     }
 
 
+def distinct_choices(s, alternatives):
+    """Same session fixes dependencies, interventions, recipes and freshness policy."""
+    unique = {}
+    seen = set()
+    for name, p in alternatives.items():
+        # Each dish's finish fixes freshness, rest and course impacts under this policy.
+        # Service can differ even with identical rows, especially for a late dessert.
+        service = tuple(
+            sorted(
+                (
+                    rid,
+                    max(
+                        p.metrics.get("serve", s.deadline),
+                        end + s.preferences[rid].rest,
+                    ),
+                )
+                for rid, end in p.dishes.items()
+            )
+        )
+        work = tuple(
+            sorted(
+                (
+                    key,
+                    row.start,
+                    row.finish,
+                    tuple(
+                        sorted(
+                            (kind, tuple(sorted(units)))
+                            for kind, units in row.allocations.items()
+                        )
+                    ),
+                )
+                for key, row in p.rows.items()
+            )
+        )
+        key = (
+            service,
+            work,
+            p.completion,
+            p.request.cook,
+            p.request.break_until,
+            tuple(sorted(p.blocked)),
+        )
+        if key not in seen:
+            seen.add(key)
+            unique[name] = p
+    return unique
+
+
 def recovery(s, data):
     req = decode(
         RecoveryRequest, {**encode(RecoveryRequest()), **data.get("request", {})}
@@ -193,8 +242,18 @@ def recovery(s, data):
         )
         custom = bounded(data.get("custom_seconds", 300), MAX_DURATION, 1)
         bounded(s.now + custom)
-        alternatives.update(s.options(key, custom))
-    f["choices"] = alternatives
+        alternatives = {**s.options(key, custom), **alternatives}
+    f["choices"] = distinct_choices(s, alternatives)
+    faster = alternatives.get("accelerate")
+    f["freshness_preserved"] = bool(faster) and all(
+        freshness(s.graph.recipes[rid], s.preferences[rid], finish, s.deadline)[
+            "weighted"
+        ]
+        <= freshness(
+            s.graph.recipes[rid], s.preferences[rid], p.dishes[rid], s.deadline
+        )["weighted"]
+        for rid, finish in faster.dishes.items()
+    )
     f["affected"] = sorted(
         {s.graph.tasks[k].recipe_id for k in (*p.changed, *p.blocked)}
         | {

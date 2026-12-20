@@ -19,8 +19,8 @@ export const defaults = {
   start: "09:00",
   cooks: 2,
   burners: 2,
-  ovens: 1,
-  pressure_cookers: 0,
+  ovens: 0,
+  pressure_cookers: 1,
   mode: "BALANCED",
   transition: 60,
   buffer: "auto",
@@ -39,6 +39,33 @@ export function extras(entries) {
     ),
   ].filter((k) => !["Burner", "PressureCooker", "Oven"].includes(k));
 }
+export function shortages(c, entries) {
+  const keys = {
+    Cook: "cooks",
+    Burner: "burners",
+    PressureCooker: "pressure_cookers",
+    Oven: "ovens",
+  };
+  const missing = new Set();
+  for (const recipe of entries)
+    for (const step of recipe.steps) {
+      for (const [kind, n] of Object.entries({
+        ...step.equipment,
+        Cook: step.cooks,
+      })) {
+        if (n > (c[keys[kind] ?? "unit:" + kind] ?? 1))
+          missing.add(
+            recipe.name +
+              " needs " +
+              n +
+              " × " +
+              (kind === "PressureCooker" ? "pressure cooker" : kind) +
+              ".",
+          );
+      }
+    }
+  return [...missing].join(" ");
+}
 export function payload(d, entries) {
   let c = d.config;
   if (!entries.length) throw Error("Select at least one dish.");
@@ -46,6 +73,8 @@ export function payload(d, entries) {
     throw Error("Choose an earliest start before the serving time.");
   if (c.transition === "" || (c.buffer === "manual" && c.manual === ""))
     throw Error("Enter your buffer settings.");
+  const missing = shortages(c, entries);
+  if (missing) throw Error(missing + " Update kitchen quantities above.");
   return {
     recipes: entries.map((r) => ({
       recipe: {
@@ -88,11 +117,9 @@ export function setup(d, entries, open) {
   const time = (name, key) =>
     `<label>${name}<input type=time data-config="${key}" value="${esc(c[key])}"></label>`;
   return `<div class="box dark" id=kitchen><div class=label>Kitchen setup</div><h2>${entries.length} dish${entries.length === 1 ? "" : "es"} selected</h2>
- <div class=stats>${time("Serve at", "deadline")}${count("Cooks", "cooks", 1)}${count("Burners", "burners")}</div>
- <details id=advanced ${open ? "open" : ""}><summary>Kitchen settings · ${modeName(c.mode)}</summary>
- <div class="settings">${count("Ovens", "ovens")}${count("Pressure cookers", "pressure_cookers")}${extras(
-   entries,
- )
+ ${time("Serve at", "deadline")}<div class=settings>${count("Available cooks", "cooks", 1)}${count("Stove burners", "burners")}${count("Pressure cookers", "pressure_cookers")}${count("Ovens", "ovens")}</div>
+ <details id=advanced ${open || (extras(entries).length && shortages(c, entries)) ? "open" : ""}><summary>Advanced settings · ${modeName(c.mode)}</summary>
+ <div class="settings">${extras(entries)
    .map((k) => count(k, "unit:" + k))
    .join("")}${time("Earliest start", "start")}
  <label>Schedule<select data-config=mode>${select(modes, c.mode)}</select></label>

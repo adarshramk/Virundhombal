@@ -1,3 +1,6 @@
+import { realChoices, realInput } from "./modes.js";
+import { now, civilTime } from "./time.js";
+import { signals, sound } from "./notifications.js";
 import {
   $,
   esc,
@@ -12,7 +15,6 @@ import {
   hero,
   show,
   duration,
-  clock,
 } from "./common.js";
 import { load, save } from "./storage.js";
 import { dishes, art } from "./art.js";
@@ -50,6 +52,17 @@ const d = (await load()) || {
   run: null,
   recent: [],
 };
+// Quarantine pre-release virtual sessions without deleting saved work.
+if (d.run?.mode === "simulation") {
+  d.legacyRun = d.run;
+  d.run = d.parkedReal ?? null;
+  delete d.parkedReal;
+}
+if (d.run && !d.run.mode) {
+  d.run.mode = "real";
+  d.run.zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  d.run.origin = d.run.anchor - d.run.view.now * 1000;
+}
 let page = "book",
   q = "",
   filter = "",
@@ -63,6 +76,10 @@ let page = "book",
   planError = "",
   auto = true,
   resuming = !!d.run;
+if (d.run) {
+  d.run.early ??= {};
+  d.run.alerts ??= {};
+}
 const cache = new Map();
 const live = liveController(d, save, draw);
 function entries() {
@@ -106,6 +123,7 @@ function invalidate() {
   epoch++;
   job = null;
   d.meal = null;
+  d.wait = null;
   d.plannedRecipes = [];
   planError = "";
   save(d);
@@ -191,12 +209,9 @@ function draw() {
     return;
   }
   if (page === "plan" && d.meal) {
-    main.innerHTML = planScreen(
-      d.meal,
-      lookup(d.plannedRecipes),
-      view,
-      running(d.run),
-    );
+    main.innerHTML =
+      (d.wait ? "<div class=alert id=waiting></div>" : "") +
+      planScreen(d.meal, lookup(d.plannedRecipes), view, running(d.run));
     return;
   }
   main.innerHTML =
@@ -206,8 +221,9 @@ function draw() {
       "Pick dishes for your feast or add a family recipe.",
       btn("new", "＋ Add recipe", "", "green"),
     ) +
+    (d.recent.length ? btn("history", "Recent meals", "", "plain") : "") +
     (d.run
-      ? `<div class="alert spread wrap"><strong>${running(d.run) ? "Cooking session in progress" : "Last session complete"}</strong><div class=row>${btn("live", running(d.run) ? "Resume kitchen" : "View summary", "", "green")}${btn("discard", "Discard", "", "plain")}</div></div>`
+      ? `<div class="alert spread wrap"><strong>${running(d.run) ? "Cooking in progress" : "Last session complete"}</strong><div class=row>${btn("live", running(d.run) ? "Resume kitchen" : "View summary", "", "green")}${btn("discard", "Discard", "", "plain")}</div></div>`
       : "") +
     `<button class="mobileKitchen gold" data-act=configure>Kitchen setup · ${d.menu.length} dishes ↓</button>
     <div class=split><section><div class=filters><input id=search type=search placeholder="Search recipes" aria-label="Search recipes" value="${esc(q)}"><select id=filter aria-label="Filter recipes">${select([["", "All recipes"], ["personal", "Personal"], ["default", "Defaults"], ...categories], filter)}</select></div>
@@ -294,43 +310,65 @@ async function action(a, k) {
   }
   if (a === "task") return taskInfo(d.meal, lookup(d.plannedRecipes), k);
   if (a === "insights") return insights(d.meal);
-  if (a === "start") {
-    if (!d.meal || running(d.run)) return;
-    show(
-      "Start cooking?",
-      `<p>The kitchen clock will start at ${clock(d.meal.recommended_start)}, the recommended time on this plan. Countdown timers begin immediately in real time.</p>${btn("begin", "Start at " + clock(d.meal.recommended_start), "", "gold")}`,
+  if (a === "history")
+    return show(
+      "Recent meals",
+      d.recent
+        .map(
+          (m) =>
+            `<section class=step><h3>${esc(m.names.join(", "))}</h3>${esc(new Date(m.at).toLocaleString())}${m.elapsed != null ? "<p>" + m.tasks + " steps · " + duration(m.elapsed) + " · " + m.recoveries + " recoveries · " + duration(m.delay) + " delay</p>" : ""}</section>`,
+        )
+        .join(""),
     );
+  if (a === "audio") return show("Notification settings", sound.settings());
+  if (a === "mute") {
+    sound.change("enabled", !sound.prefs.enabled);
+    if (sound.prefs.enabled) sound.unlock();
+    draw();
     return;
   }
-  if (a === "begin") {
-    if (!d.meal || running(d.run)) return;
+  if (a === "testTone") return sound.unlock(true);
+  if (a === "start" && d.meal && !running(d.run)) {
+    const time = Date.now();
+    if (
+      time < civilTime(d.meal.recommended_start) ||
+      time >= civilTime(d.meal.plan.inputs.kitchen.deadline)
+    )
+      return realChoices(d);
+    return action("realStart");
+  }
+  if (a === "wait") {
+    d.wait = civilTime(d.meal.recommended_start);
     modal.close();
+    await save(d);
+    draw();
+    return;
+  }
+  if (a === "realStart" || a === "realChange") {
+    if (running(d.run)) return;
+    const input = await realInput(d, a === "realChange");
+    await live.start(input);
     auto = true;
     resuming = false;
-    await live.act("start");
     go("live");
+    sound.play("start");
+    if (d.run.view.recovery_required) await live.act("adjust", "start");
     return;
   }
-  if (a === "finish" || a === "discard") {
+  if (["another", "finish", "discard"].includes(a)) {
     if (
       a === "discard" &&
       !confirm("Discard this cooking session and its progress?")
     )
       return;
-    if (a === "finish")
-      d.recent = [
-        {
-          at: Date.now(),
-          names: d.run.recipes.map((r) => r.name),
-          finish: d.run.view.now,
-        },
-        ...d.recent,
-      ].slice(0, 5);
     modal.close();
+    sound.silence();
     d.run = null;
     resuming = false;
     await save(d);
     go("book");
+
+    if (a === "another" && d.menu.length) return action("review");
     return;
   }
   auto = true;
@@ -339,6 +377,7 @@ async function action(a, k) {
 async function perform(a, k = "") {
   if (locked) return;
   locked = true;
+  document.body.dataset.working = "true";
   message("");
   const wait = setTimeout(() => {
     $("busy").hidden = false;
@@ -346,17 +385,19 @@ async function perform(a, k = "") {
   try {
     await action(a, k);
   } catch (err) {
-    if (a === "dispatch") auto = false;
+    if (a === "expireBreak") auto = false;
     message(err.message);
   } finally {
     clearTimeout(wait);
     $("busy").hidden = true;
     locked = false;
+    delete document.body.dataset.working;
   }
 }
 document.addEventListener("click", (e) => {
   const target = e.target.closest("[data-act]");
   if (!target) return;
+  if (target.dataset.act !== "testTone") sound.unlock();
   if (target.dataset.act === "theme") {
     theme(!document.body.classList.contains("night"));
     return;
@@ -365,6 +406,15 @@ document.addEventListener("click", (e) => {
   perform(target.dataset.act, target.dataset.key);
 });
 document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.dataset.pref) {
+    const val = t.type === "checkbox" ? t.checked : +t.value;
+    sound.change(t.dataset.pref, val);
+    if (t.type === "range") $("level").value = val + "%";
+    if (t.dataset.pref === "enabled" && val) sound.unlock();
+    const mute = document.querySelector("[data-act=mute]");
+    if (mute) mute.textContent = sound.prefs.enabled ? "Mute" : "Unmute";
+  }
   if (e.target.id === "search") {
     q = e.target.value;
     grid();
@@ -397,31 +447,53 @@ modal.addEventListener("cancel", (e) => {
   if (locked || ($("editor") && !confirm("Close without saving this recipe?")))
     e.preventDefault();
 });
-setInterval(() => {
-  if (!d.run) return;
+let last = Date.now(),
+  away = true;
+function update() {
+  const wall = Date.now();
+  if ($("waiting"))
+    $("waiting").textContent =
+      wall < d.wait
+        ? "Waiting until " +
+          new Date(d.wait).toLocaleTimeString() +
+          ". Return here and select Start Cooking when ready."
+        : "Your start time has arrived. Select Start Cooking to check the plan.";
+  if (!d.run || document.hidden) return;
   tick(d.run);
-  if (
-    !resuming &&
-    page === "live" &&
-    !document.hidden &&
-    auto &&
-    !locked &&
-    !modal.open &&
-    live.due()
-  )
-    perform("dispatch");
-}, 500);
+  if (resuming) return;
+  const run = d.run;
+  if (run.view.state === "RUNNING") {
+    const groups = signals(
+      (run.alerts ??= {}),
+      run.view,
+      now(run, wall),
+      wall,
+      sound.prefs,
+      away || wall - last > 3000,
+    );
+    if (groups.length) {
+      const tasks = lookup(run.recipes);
+      for (const [kind, keys] of groups)
+        sound.play(
+          kind,
+          keys.map((k) =>
+            tasks.has(k) ? tasks.get(k).dish + " · " + tasks.get(k).name : k,
+          ),
+        );
+      save(d);
+    }
+  }
+  away = false;
+  last = wall;
+  if (auto && !locked && live.due()) perform("expireBreak");
+}
+setInterval(update, 500);
 document.addEventListener("visibilitychange", () => {
-  if (
-    document.hidden ||
-    !running(d.run) ||
-    page !== "live" ||
-    modal.open ||
-    locked
-  )
-    return;
-  perform("restore");
+  away = true;
+  update();
 });
+window.addEventListener("pageshow", update);
+window.addEventListener("focus", update);
 try {
   await catalogue();
 } catch (err) {
@@ -431,5 +503,5 @@ try {
 if (resuming)
   show(
     "Welcome back",
-    `<p>Your saved kitchen is ready. Resume to check elapsed time and any steps waiting for confirmation.</p><div class="row controls">${btn("live", "Resume kitchen", "", "green")}${btn("discard", "Discard session")}</div>`,
+    `<p>Your kitchen is ready. Resume to check elapsed time and any steps waiting for confirmation.</p><div class="row controls">${btn("live", "Resume kitchen", "", "green")}${btn("discard", "Discard session")}</div>`,
   );

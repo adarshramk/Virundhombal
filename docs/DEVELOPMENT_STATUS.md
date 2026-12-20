@@ -1,6 +1,10 @@
-# Milestone 5
+# Milestone 6
 
-The responsive cookbook, recipe editor, kitchen configuration, optimized timeline, insights, live activities, recovery dialogs and session restoration are implemented. The complete application runs from the source checkout on loopback. See [results](MILESTONE_5_RESULTS.md) and [browser verification](UI_TEST_RESULTS.md). Audio and accelerated demonstration mode are deferred to Milestone 6.
+Real kitchen timing, manual task starts, per-cook breaks, grouped recovery decisions, sound settings and recent meal summaries are available locally. The revised brief removed consumer simulation. The local API and static website remain separate. No AWS deployment was performed. See [results](MILESTONE_6_RESULTS.md) and [browser checks](UI_TEST_RESULTS.md).
+
+## Milestone 5 checkpoint
+
+The responsive cookbook, recipe editor, kitchen configuration, optimized timeline, insights, live activities, recovery dialogs and session restoration are implemented. The complete application runs from the source checkout on loopback. See [results](MILESTONE_5_RESULTS.md) and [browser verification](UI_TEST_RESULTS.md).
 
 ## Milestone 4 checkpoint
 

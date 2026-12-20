@@ -22,7 +22,6 @@ p.on("requestfailed", (r) => {
 p.on("response", async (r) => {
   if (!r.ok() && !offline) failures.push(r.url() + r.status());
   if (r.url().includes("/api/v1/")) calls.push(r.url().split("/").pop());
-  if (r.ok() && r.url().endsWith("/plans")) plan = (await r.json()).data;
   if (r.ok() && r.url().endsWith("/sessions/start"))
     start = (await r.json()).data;
 });
@@ -36,7 +35,7 @@ const l = (x) => p.locator(x),
   shot = async (name, fullPage = false) => {
     await p.mouse.move(1, 1);
     await p.screenshot({
-      path: "screenshots/milestone-5/" + name + ".png",
+      path: "screenshots/milestone-6/" + name + ".png",
       fullPage,
       animations: "disabled",
     });
@@ -97,7 +96,7 @@ async function create(name, minutes = "3") {
   await p.getByText(name, { exact: true }).first().waitFor();
 }
 try {
-  await mkdir("screenshots/milestone-5", { recursive: true });
+  await mkdir("screenshots/milestone-6", { recursive: true });
   await p.goto(process.env.APP_URL || "http://127.0.0.1:8000/");
   await expectCount(".card", 12);
   await wait("#estimate .rule h3");
@@ -161,11 +160,13 @@ try {
     document.querySelector("#estimate").textContent.includes("Review"),
   );
   await shot("kitchen-configuration");
-  const req = p.waitForRequest(
-    (r) => r.url().endsWith("/plans") && r.postDataJSON().mode === "FASTEST",
+  const req = p.waitForResponse(
+    (r) =>
+      r.url().endsWith("/plans") &&
+      r.request().postDataJSON().mode === "FASTEST",
   );
   await l("[data-config=mode]").selectOption("FASTEST");
-  await req;
+  plan = (await (await req).json()).data;
   await act("review", "#estimate");
   await wait(".chart");
   await shot("meal-plan", true);
@@ -186,54 +187,57 @@ try {
   assert(await l(".chart").isVisible());
   await p.unroute("**/api/v1/plans");
   offline = false;
+  const setTime = (delta) =>
+    p.clock.setFixedTime(
+      new Date(2026, 11, 20, 0, 0, plan.recommended_start + delta),
+    );
+  await setTime(0);
   await act("start");
-  await act("begin");
-  await expectCount(".live", 2);
+  await act("startTask");
+  await expectCount("[data-active]", 1);
+  await act("startTask");
+  await expectCount("[data-active]", 2);
   assert.deepEqual(Object.values(start.accepted), plan.plan.tasks);
   await shot("live-kitchen");
   await mobile("mobile-live-kitchen");
   await layout("Live");
   let before = await l(".timer").allTextContents(),
     requests = calls.length;
-  await p.waitForTimeout(1600);
+  await setTime(2);
+  await p.waitForTimeout(650);
   let after = await l(".timer").allTextContents();
   assert(before.every((x, i) => x !== after[i]));
   assert.equal(calls.length, requests);
   await act("done");
-  await wait("dialog [data-act=accept]");
+  await expectCount("[data-active]", 1);
+  await p.waitForFunction(() => !document.body.dataset.working);
+  assert.equal(await l("dialog").isVisible(), false);
   await shot("early-completion");
-  await layout("Early dialog");
-  await act("accept", "#modal");
-  await l("dialog").waitFor({ state: "hidden" });
+  await act("takeBreak");
+  await layout("Break dialog");
+  await close();
   assert((await l(".stage").innerText()).includes("1 /"));
   const plannedFinish = await l("aside h2").innerText();
   await act("extend");
-  await l("#extra").fill("60");
+  await l("#extra").fill("240");
   await l("#modal [data-act=more]").last().click();
   await wait("dialog [data-act=accept]");
+  await act("reject", "#modal");
+  await l("dialog").waitFor({ state: "hidden" });
+  await act("recover");
   await act("accept", "#modal");
   await l("dialog").waitFor({ state: "hidden" });
   assert.notEqual(await l("aside h2").innerText(), plannedFinish);
   await act("equipment");
   await act("fail", "#modal");
-  await p.waitForFunction(
-    () =>
-      document.querySelector("dialog[open] #dialogTitle")?.textContent ===
-      "Review recovery",
-  );
-  await shot("equipment-failure");
-  await layout("Failure dialog");
-  await close();
+  await p.waitForFunction(() => !document.body.dataset.working);
+  assert.equal(await l("dialog").isVisible(), false);
+  assert.match(await l("aside").innerText(), /Unavailable/);
   await act("equipment");
   await act("restoreUnit", "#modal");
-  await wait("#dialogTitle");
-  await p.waitForFunction(
-    () =>
-      document.getElementById("dialogTitle").textContent === "Review recovery",
-  );
-  await act("restartTask", "#modal");
-  await wait("#modal [data-act=reject]");
-  await act("reject", "#modal");
+  await p.waitForFunction(() => !document.body.dataset.working);
+  if (await l("#modal [data-act=accept]").isVisible())
+    await act("accept", "#modal");
   await l("dialog").waitFor({ state: "hidden" });
   await act("pause");
   await wait("button[data-act=pause]");
@@ -257,19 +261,26 @@ try {
   await wait(".card");
   for (let i = 0; i < 3; i++) await l(".selected .tick").first().click();
   await expectCount(".selected", 0);
+  const quick = p.waitForResponse(
+    (r) =>
+      r.url().endsWith("/plans") &&
+      r.request().postDataJSON().recipes[0]?.recipe.name === "Quick test",
+  );
   await create("Quick test", "0.05");
+  plan = (await (await quick).json()).data;
   await act("review", "#estimate");
   await wait(".chart");
   assert.equal(await l(".stepRow b").count(), 1);
+  await setTime(0);
   await act("start");
-  await act("begin");
+  await act("startTask");
   await wait(".live");
-  await p.waitForTimeout(3400);
+  await setTime(4);
   await p.reload();
   await act("live", "#modal");
   await wait(".pending");
   assert.equal(await l(".timer").textContent(), "00:00");
-  assert.equal(await l("[data-act=done]").textContent(), "Confirm done");
+  assert.equal(await l("[data-act=done]").textContent(), "Mark as completed");
   await act("done");
   await wait(".finish");
   await act("finish");

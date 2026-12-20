@@ -15,7 +15,18 @@ ASSETS = {
     "/config.js": "config.js",
     **{
         f"/js/{name}.js": f"js/{name}.js"
-        for name in ("app", "art", "common", "editor", "plan", "live", "storage")
+        for name in (
+            "app",
+            "art",
+            "common",
+            "editor",
+            "plan",
+            "live",
+            "storage",
+            "time",
+            "modes",
+            "notifications",
+        )
     },
 }
 
