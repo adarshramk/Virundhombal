@@ -2,9 +2,22 @@
 
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from ..services.recipes import MAX_BODY, Problem
 from .router import route
+
+ROOT = Path(__file__).resolve().parents[3] / "frontend"
+ASSETS = {
+    "/": "index.html",
+    "/index.html": "index.html",
+    "/style.css": "style.css",
+    "/config.js": "config.js",
+    **{
+        f"/js/{name}.js": f"js/{name}.js"
+        for name in ("app", "art", "common", "editor", "plan", "live", "storage")
+    },
+}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -12,6 +25,25 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def dispatch(self):
+        path = self.path.partition("?")[0]
+        if self.command in ("GET", "HEAD") and path in ASSETS:
+            asset = (ROOT / ASSETS[path]).resolve()
+            if asset.is_relative_to(ROOT) and asset.is_file():
+                content = asset.read_bytes()
+                self.send_response(200)
+                mime = {
+                    ".js": "text/javascript",
+                    ".html": "text/html",
+                    ".css": "text/css",
+                }[asset.suffix]
+                self.send_header("Content-Type", mime + "; charset=utf-8")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(content)))
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(content)
+                return
         self.connection.settimeout(10)
         error = None
         body = b""

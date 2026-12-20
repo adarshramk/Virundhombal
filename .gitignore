@@ -19,3 +19,5 @@ dist/
 *.egg-info/
 .coverage
 .uv-cache/
+node_modules/
+/screenshots/

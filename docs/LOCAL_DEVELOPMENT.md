@@ -7,7 +7,7 @@ uv sync --locked --python 3.12
 uv run --locked python -m virundhombal.api.local_server
 ```
 
-The development server listens on http://127.0.0.1:8000. Stop with Ctrl+C. Use --port 8080 for another loopback port. The server accepts UTF-8 JSON bodies with Content-Length. It serves the API only. Test in a second terminal.
+Open http://127.0.0.1:8000/ for the complete application. Stop with Ctrl+C. Use --port 8080 for another loopback port. The server accepts UTF-8 JSON bodies with Content-Length. Run from a source checkout so the allowlisted frontend directory is present. Test in a second terminal.
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/health
@@ -22,6 +22,8 @@ The demo manages a separate temporary loopback server. See [PowerShell requests]
 
 ## Browser origins
 
+The frontend uses the same origin by default. For separate static hosting edit frontend/config.js and set apiBase to the full API root ending in /api/v1 without a trailing slash. Keep the default value for local use.
+
 The default allowed origins are http://127.0.0.1:8000 and http://localhost:8000. To allow a separate frontend development server, set the environment variable before launching.
 
 ```powershell
@@ -30,6 +32,18 @@ uv run --locked python -m virundhombal.api.local_server
 ```
 
 Use exact origins separated by commas without spaces. CORS controls browser access and provides no authentication. Same-origin clients may use relative /api/v1 URLs. No user data or HTTP access logs are written by the application. Use this loopback server only for development.
+
+## Browser tests
+
+Install Node.js 24 and Microsoft Edge for the test suite. No Node installation is required to use the application. Leave the development server running and execute these commands from the repository root in a second terminal.
+
+```powershell
+npm.cmd ci --prefix tests/browser --ignore-scripts
+node --test tests/browser/utilities.test.js
+node tests/browser/test.js
+```
+
+The browser journey launches headless Edge using Playwright Core. Set APP_URL for a different loopback address or BROWSER_CHANNEL to chrome for an installed Chrome. Only Edge was verified. The suite writes screenshots/milestone-5 and deliberately tests a failed network call and a rejected invalid recipe. See [test results](UI_TEST_RESULTS.md).
 
 ## Lambda compatibility
 

@@ -2,7 +2,7 @@
 
 Your recipes. Your kitchen. Perfectly timed.
 
-## Milestone 4 HTTP backend
+## Milestone 5 · Open your cookbook
 
 From a clean checkout with uv available, run these PowerShell commands.
 
@@ -11,7 +11,13 @@ uv sync --locked --python 3.12
 uv run --locked python -m virundhombal.api.local_server
 ```
 
-Open http://127.0.0.1:8000/api/v1/health or follow the [PowerShell walkthrough](docs/API_EXAMPLES.md). Stop with Ctrl+C. The self-contained HTTP demo runs with `uv run --locked python -m virundhombal.examples.api_demo`.
+Open [Virundhombal](http://127.0.0.1:8000/). Choose dishes, review the plan and confirm the recommended kitchen start. Stop the server with Ctrl+C. The frontend runs directly from this checkout without a JavaScript build.
+
+See [frontend architecture](docs/FRONTEND_ARCHITECTURE.md), [browser storage](docs/BROWSER_STORAGE.md), [UI tests](docs/UI_TEST_RESULTS.md) and [Milestone 5 results](docs/MILESTONE_5_RESULTS.md).
+
+## Milestone 4 HTTP backend
+
+Open http://127.0.0.1:8000/api/v1/health or follow the [PowerShell walkthrough](docs/API_EXAMPLES.md). The self-contained HTTP demo runs with `uv run --locked python -m virundhombal.examples.api_demo`.
 
 Read the [API reference](docs/API_REFERENCE.md), [recipe format](docs/RECIPE_FORMAT.md), [local development guide](docs/LOCAL_DEVELOPMENT.md), [frontend integration map](docs/FRONTEND_INTEGRATION.md) and [measured local results](docs/MILESTONE_4_RESULTS.md).
 

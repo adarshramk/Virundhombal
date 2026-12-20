@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Virundhombal · விருந்தோம்பல்</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <script>
+      try {
+        document.body.classList.toggle(
+          "night",
+          localStorage.getItem("virundhombal-theme") === "dark",
+        );
+      } catch {}
+    </script>
+    <header>
+      <nav>
+        <div class="brand">
+          <svg width="38" height="39" viewBox="0 0 40 40">
+            <path fill="#1e6147" d="M3 4Q36 3 34 34Q4 39 3 4" />
+            <path
+              stroke="#fff7db"
+              stroke-width="2"
+              d="M11 13L36 36M19 21V12M24 26H13"
+            />
+            <circle cx="33" cy="7" r="5" fill="#e89b3e" /></svg
+          >Virundhombal
+        </div>
+        <div class="tabs" id="tabs"></div>
+        <div class="mode">
+          <button id="theme" class="tiny" data-act="theme">☾ Dark</button>
+        </div>
+      </nav>
+    </header>
+    <div id="storage" role="alert" hidden></div>
+    <div id="notice" role="alert" hidden></div>
+    <div id="busy" role="status" hidden>Working…</div>
+    <main id="main"><p>Opening your cookbook…</p></main>
+    <footer>
+      <strong lang="ta">விருந்தோம்பல்</strong> · Your recipes. Your kitchen.
+      Perfectly timed.
+    </footer>
+    <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

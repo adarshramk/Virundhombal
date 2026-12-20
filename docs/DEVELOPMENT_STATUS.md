@@ -1,4 +1,8 @@
-# Milestone 4
+# Milestone 5
+
+The responsive cookbook, recipe editor, kitchen configuration, optimized timeline, insights, live activities, recovery dialogs and session restoration are implemented. The complete application runs from the source checkout on loopback. See [results](MILESTONE_5_RESULTS.md) and [browser verification](UI_TEST_RESULTS.md). Audio and accelerated demonstration mode are deferred to Milestone 6.
+
+## Milestone 4 checkpoint
 
 The local v1 HTTP API and direct Lambda adapter share planning, recipe validation and stateless session services. The twelve bundled recipes are editable estimates. Accepted optimized assignments survive session creation and replay. See [local results](MILESTONE_4_RESULTS.md) and [integration steps](FRONTEND_INTEGRATION.md).
 

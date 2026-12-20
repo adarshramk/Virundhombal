@@ -21,6 +21,10 @@ api/local_server.py and api/lambda_handler.py normalize requests into the same a
 
 The planning snapshot contains recipe instances stripped of ingredients, preferences, mode, calendars, reserve and unit assignments. No live user state survives a request. Start validates constraints without optimizing a second time. Recovery ranks future work against recorded facts, dish deadlines, rest, freshness and availability. A client decision is revalidated against the replayed revision before commitment.
 
+## Browser application
+
+The frontend is a static HTML, CSS and ES module application. It consumes the shared JSON API over Fetch and stores personal data through IndexedDB. Timers derive from logical timestamps. The Python engine owns assignment, validation and recovery. See [frontend architecture](FRONTEND_ARCHITECTURE.md) for module responsibilities and [browser storage](BROWSER_STORAGE.md) for state ownership. The development server maps only explicitly listed browser assets and API routes. The Lambda adapter remains API-only.
+
 ## Future boundaries
 
 A vanilla HTML, CSS and JavaScript client hosted on AWS Amplify will keep recipes in browser IndexedDB. A thin Amazon API Gateway HTTP API and AWS Lambda adapter will translate versioned JSON to domain objects and return validated plans. Keep network handling, persistence and CloudWatch monitoring outside the engine. Use AWS SAM for infrastructure in us-east-1. No cloud setup is required today.
