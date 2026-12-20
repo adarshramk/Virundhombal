@@ -22,7 +22,8 @@ export function breakLog(events, time) {
     if (e.kind === "BREAK_STARTED")
       open[cook] = { cook, start: e.at, end: e.at + e.seconds };
     if (e.kind === "BREAK_EXTENDED" && open[cook]) open[cook].end += e.seconds;
-    if (e.kind === "BREAK_ENDED" && open[cook]) end(cook, e.at);
+    if (["BREAK_ENDED", "COOK_UNAVAILABLE"].includes(e.kind) && open[cook])
+      end(cook, e.at);
     if (e.kind === "SCHEDULE_ACCEPTED" && e.request?.cook)
       open[e.request.cook] = {
         cook: e.request.cook,
@@ -112,7 +113,11 @@ export function summary(run) {
     names: run.recipes.map((r) => r.name),
     tasks: Object.keys(completed).length,
     planned,
-    breakTime: breakLog(events, finish).total,
+    breakTime:
+      run.view.break_history?.reduce(
+        (sum, b) => sum + (b.end ?? Math.min(finish, b.until)) - b.start,
+        0,
+      ) ?? breakLog(events, finish).total,
     elapsed: finish - events[0].at,
     deadline: plan.inputs.kitchen.deadline,
     finish,
@@ -137,4 +142,24 @@ export function recordHistory(recent, run) {
     { ...entry, at: run.origin + entry.finish * 1000 },
     ...recent.filter((x) => x.id !== entry.id),
   ].slice(0, 5);
+}
+
+// Only the pending personal choice belongs to the browser. The completion
+// timestamp and occupied units come from the confirmed event projection.
+export function earlyChoice(row, at) {
+  if (!row || at >= row.finish) return null;
+  return {
+    task: row.task_id,
+    finish: row.finish,
+    estimate: row.finish - row.start,
+    actual: at - row.start,
+    saved: row.finish - at,
+  };
+}
+export function cookStatus(s, cook) {
+  const { offline, breaks, occupied } = s.resources;
+  if (offline.includes(cook)) return "Unavailable";
+  if (breaks[cook]) return "On break";
+  if (occupied[cook]) return "Working";
+  return "Available";
 }

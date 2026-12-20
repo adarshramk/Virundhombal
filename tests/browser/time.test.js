@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   now,
+  earlyChoice,
+  cookStatus,
   breakLog,
   needsDecision,
   wallSeconds,
@@ -175,4 +177,41 @@ test("completion totals use actual events and only real meals enter history once
   const list = recordHistory([], meal);
   assert.equal(recordHistory(list, meal).length, 1);
   assert.equal(recordHistory(list, { ...meal, mode: "simulation" }), list);
+});
+test("ten-minute estimate and saved interval are independent of deliberation time", () => {
+  const row = { task_id: "chop", start: 100, finish: 700 };
+  assert.deepEqual(earlyChoice(row, 400), {
+    task: "chop",
+    finish: 700,
+    estimate: 600,
+    actual: 300,
+    saved: 300,
+  });
+  assert.equal(earlyChoice(row, 700), null);
+});
+test("availability comes from current reservations, never historical allocations", () => {
+  const s = {
+    resources: { offline: [], occupied: {}, breaks: {} },
+    completed: { a: { allocations: { Cook: ["Cook-1"] } } },
+  };
+  assert.equal(cookStatus(s, "Cook-1"), "Available");
+  s.resources.occupied["Cook-1"] = "b";
+  assert.equal(cookStatus(s, "Cook-1"), "Working");
+  s.resources.occupied = {};
+  s.resources.breaks["Cook-1"] = 300;
+  assert.equal(cookStatus(s, "Cook-1"), "On break");
+  s.resources.offline.push("Cook-1");
+  assert.equal(cookStatus(s, "Cook-1"), "Unavailable");
+});
+test("departure closes an intentional break and idle time is excluded", () => {
+  const log = breakLog(
+    [
+      { kind: "BREAK_STARTED", target: "Cook-1", seconds: 300, at: 0 },
+      { kind: "COOK_UNAVAILABLE", target: "Cook-1", at: 120 },
+      { kind: "COOK_AVAILABLE", target: "Cook-1", at: 170 },
+    ],
+    500,
+  );
+  assert.equal(log.total, 120);
+  assert.deepEqual(log.open, {});
 });

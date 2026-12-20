@@ -46,6 +46,24 @@ def generate(s, request, mode):
             free[u] = row.finish + s.buffers.transition
         for u in row.equipment_ids:
             free[u] = row.finish
+    trigger = s.events[-1] if s.events else None
+
+    def preferred_units(kind, old, task):
+        prior = old.allocations.get(kind, ())
+        # On a requested early continuation prefer the same cook for a successor.
+        if (
+            kind == "Cook"
+            and mode != "stable"
+            and trigger
+            and trigger.kind == "TASK_COMPLETED"
+            and trigger.choice == "early"
+            and trigger.target in task.parents
+        ):
+            previous = s.done[trigger.target].cook_ids
+            if len(previous) == len(prior):
+                return previous
+        return prior
+
     pending = [k for k in s.graph.order if k not in rows]
     while pending:
         choices = []
@@ -59,7 +77,7 @@ def generate(s, request, mode):
                 start = max(start, old.start)
             allocation = {}
             for kind, n in task.demand.items():
-                preferred = old.allocations.get(kind, ())
+                preferred = preferred_units(kind, old, task)
                 pool = [u for u in s.units[kind] if u not in s.offline]
                 pool.sort(
                     key=lambda u: (max(start, free.get(u, 0)), u not in preferred)
@@ -68,7 +86,7 @@ def generate(s, request, mode):
                 start = max(start, *(free.get(u, 0) for u in allocation[kind]))
             # A later bottleneck may make the original assignment feasible again.
             for kind, ids in allocation.items():
-                preferred = old.allocations.get(kind, ())
+                preferred = preferred_units(kind, old, task)
                 if len(preferred) == len(ids) and all(
                     u not in s.offline and free.get(u, 0) <= start for u in preferred
                 ):
@@ -203,6 +221,16 @@ def evaluate(s, rows, req):
     delay = sum(quality[r]["late"] for r in mandatory)
     cost = (imminent, len(changes), len(moved), distance)
     penalty = sum(d["weighted"] for d in quality.values())
+    # A returning cook can unlock parallel work even if a different, longer
+    # activity fixes the meal finish. Prefer useful work before displacement.
+    if req.accelerated and s.events and s.events[-1].kind == "COOK_AVAILABLE":
+        returned = s.events[-1].target
+        immediate = any(
+            returned in row.cook_ids and row.start == s.now
+            for key, row in rows.items()
+            if key not in s.running and key not in s.done
+        )
+        cost = (not immediate, *cost)
     score = (
         violations,
         delay,

@@ -18,6 +18,8 @@ import {
   now,
   serviceClock,
   breakLog,
+  cookStatus,
+  earlyChoice,
   needsDecision,
   recordHistory,
   wallLabel,
@@ -31,6 +33,51 @@ const rows = (s) => Object.values(s.accepted).sort((a, b) => a.start - b.start);
 const incoming = (s) =>
   rows(s).filter((r) => !s.completed[r.task_id] && !s.active[r.task_id]);
 const count = (s) => Object.keys(s.completed).length;
+function waiting(s, cook, tasks, row) {
+  if (s.state === "PAUSED") return "Kitchen paused";
+  if (
+    Object.values(s.interruptions ?? {}).some((x) =>
+      Object.values(x.teams).some((ids) => ids.includes(cook)),
+    )
+  )
+    return "Can resume interrupted work · Review changes";
+  if (s.recovery_required)
+    return "Waiting for recovery or resource availability";
+  if (!row) return "No further work assigned";
+  const t = tasks.get(row.task_id);
+  const parent = t.dependencies
+    .map((id) => t.recipe_id + "/" + id)
+    .find((key) => !s.completed[key]);
+  if (parent) return "Waiting for " + tasks.get(parent).name;
+  for (const u of Object.values(row.allocations).flat()) {
+    const key = s.resources.occupied[u];
+    if (key) return "Waiting for " + u + " · " + tasks.get(key).name;
+    if (s.resources.breaks[u] || s.resources.offline.includes(u))
+      return "Waiting for " + u;
+  }
+  return "Waiting for scheduled start";
+}
+function cookList(run, tasks) {
+  const s = run.view;
+  return Array.from(
+    { length: s.snapshot.plan.inputs.kitchen.cooks },
+    (_, i) => {
+      const cook = "Cook-" + (i + 1),
+        state = cookStatus(s, cook),
+        key = s.resources.occupied[cook];
+      const row = incoming(s).find((r) => r.allocations.Cook?.includes(cook));
+      const ready =
+        row && s.ready.includes(row.task_id) && !s.recovery_required;
+      const until = key ? s.active[key].finish : s.resources.breaks[cook];
+      const description = key
+        ? tasks.get(key).name
+        : state === "Available"
+          ? waiting(s, cook, tasks, row)
+          : "";
+      return `<div class="line spread wrap" data-cook="${cook}"><div><b>${cook} · ${state}</b><br><small ${ready ? 'data-opportunity="' + row.start + '"' : ""}>${esc(description)}</small> ${until ? '<small data-until="' + until + '"></small>' : ""}</div>${s.state === "RUNNING" ? btn("cookState", state === "Unavailable" ? "Mark available" : "Mark unavailable", cook, "tiny") : ""}</div>`;
+    },
+  ).join("");
+}
 function kitchenCards(run, tasks) {
   const clock = (value) => serviceClock(run, value);
   const s = run.view,
@@ -40,7 +87,17 @@ function kitchenCards(run, tasks) {
     s.recovery_required || s.state !== "RUNNING"
       ? []
       : next.filter((r) => s.ready.includes(r.task_id));
+  const upcoming = (cook) =>
+    next.find((r) => r.allocations.Cook?.includes(cook));
+  const inline = new Set(
+    ready.filter((row) =>
+      row.allocations.Cook?.some(
+        (c) => run.early[c]?.task && upcoming(c) === row,
+      ),
+    ),
+  );
   const cards = ready
+    .filter((r) => !inline.has(r))
     .map((r) => {
       const t = tasks.get(r.task_id);
       return `<article class="box live ready" data-ready="${r.start}"><div class=label>${esc(t.dish)} · Ready</div><h3>${esc(t.name)}</h3><p>${esc(t.description)}</p><p>${duration(r.finish - r.start)} · ${esc(units(r))}</p>${btn("startTask", "Start task", r.task_id, "green")}</article>`;
@@ -57,11 +114,20 @@ function kitchenCards(run, tasks) {
         if (s.resources.offline.includes(cook) || s.resources.occupied[cook])
           return "";
         const end = s.resources.breaks[cook];
-        const row = next.find((r) => r.allocations.Cook?.includes(cook));
+        const row = upcoming(cook);
         const task = row && tasks.get(row.task_id);
         const info = row
           ? `<p>Up next · ${esc(task.dish)} · ${esc(task.name)} · ${duration(row.finish - row.start)} <span data-wait="${row.start}"></span></p>`
           : "";
+        const decision = run.early[cook];
+        if (decision?.task && s.state === "RUNNING" && !end) {
+          const eligible = ready.includes(row);
+          const reason = waiting(s, cook, tasks, row);
+          return `<article class="box live" data-early="${cook}"><div class=label>${cook} · Completed ${duration(decision.saved).trim()} early</div>
+ <h3>${esc(tasks.get(decision.task).name)}</h3><small>Planned ${duration(decision.estimate)} · Actual ${duration(decision.actual)}</small>
+ ${info}<p ${eligible ? 'data-opportunity="' + row.start + '"' : ""}>${esc(reason)}</p>
+ <div class=row>${eligible ? `<span data-ready="${row.start}">${btn("startTask", "Start next task", row.task_id, "green")}</span>` : ""}${btn("suggestBreak", "Take a " + duration(decision.saved).trim() + " break", cook)}${btn("takeBreak", "Custom break", cook)}${btn("dismissEarly", "Dismiss", cook, "plain")}</div></article>`;
+        }
         if (!end)
           return s.state === "RUNNING" && !s.recovery_required
             ? `<div class="box controls">${esc(cook)} ${btn("takeBreak", "Take a break", cook)}${info}</div>`
@@ -130,15 +196,21 @@ export function liveScreen(run) {
  <aside><div class="box dark"><div class=label>Serving forecast · ${clock(s.deadline)} target</div><h2>${clock(s.expected_completion)}</h2><p id=remaining></p>${line("Buffer remaining", duration(s.buffer?.remaining))}${line("Estimated delay", duration(s.buffer?.delay))}
  ${run.recipes.map((r) => line(r.name, clock(s.dishes[r.id]?.ready))).join("")}
  <small>${s.forecast === "BLOCKED" ? "Blocked · intervention needed" : s.forecast === "CONDITIONAL" ? "Conditional on confirmation" : "Estimated from your current plan"}</small></div>
- <div class=box><h3>Kitchen resources</h3>${
-   Object.entries(s.resources.occupied)
-     .map(([u, k]) => line(u, tasks.get(k).name))
-     .join("") || "<p>No occupied equipment or cooks.</p>"
- }
- ${s.resources.offline.map((u) => line(u, "Unavailable")).join("")}${Object.entries(
-   s.resources.breaks,
+ <div class=box><h3>Kitchen resources</h3>${cookList(run, tasks)}${Object.entries(
+   s.resources.occupied,
  )
-   .map(([u, t]) => line(u, "On break until " + clock(t)))
+   .filter(([u]) => !u.startsWith("Cook-"))
+   .map(([u, k]) =>
+     line(
+       u,
+       (s.interruptions?.[k] ? "Reserved · " : "Occupied · ") +
+         tasks.get(k).name,
+     ),
+   )
+   .join("")}
+ ${s.resources.offline
+   .filter((u) => !u.startsWith("Cook-"))
+   .map((u) => line(u, "Unavailable"))
    .join("")}</div>
  <div id=activities class=box><h3>Completed steps</h3>${
    Object.values(s.completed)
@@ -153,6 +225,11 @@ export function tick(run) {
   const time = now(run),
     s = run.view;
   $("clock").textContent = wallLabel(run.origin, time, run.zone);
+  for (const el of document.querySelectorAll("[data-until]"))
+    el.textContent = countdown(+el.dataset.until - time);
+  for (const el of document.querySelectorAll("[data-opportunity]")) {
+    if (time >= +el.dataset.opportunity) el.textContent = "Ready to start";
+  }
   for (const el of document.querySelectorAll("[data-ready]"))
     el.hidden = time < +el.dataset.ready;
   for (const el of document.querySelectorAll("[data-wait]"))
@@ -219,7 +296,7 @@ export function equipment(run) {
         Array.from({ length: n }, (_, i) => {
           let unit = key + "-" + (i + 1),
             off = s.resources.offline.includes(unit);
-          return `<div class="spread line"><span>${esc(unit)} · ${off ? "Offline" : s.resources.occupied[unit] ? "In use" : "Free"}</span>${btn(off ? "restoreUnit" : "fail", off ? "Restore" : key === "Cook" ? "Unavailable" : key + " unavailable", unit)}</div>`;
+          return `<div class="spread line"><span>${esc(unit)} · ${key === "Cook" ? cookStatus(s, unit) : off ? "Unavailable" : s.resources.occupied[unit] ? "Occupied" : "Available"}</span>${btn(off ? "restoreUnit" : "fail", off ? "Restore" : key === "Cook" ? "Unavailable" : key + " unavailable", unit)}</div>`;
         }),
       )
       .join("") || "<p>No equipment configured.</p>",
@@ -229,6 +306,40 @@ export function extend(key) {
   show(
     "Need more time?",
     `<p>Other timers keep running.</p><div class="row controls">${[1, 5, 10].map((m) => btn("more", "＋ " + m + " min", key + "|" + m)).join("")}</div><label>Extra minutes<input id=extra type=number min=1 max=720 value=3></label>${btn("more", "Add time", key + "|custom", "gold")}`,
+  );
+}
+function intervention(s, tasks, key) {
+  const t = tasks.get(key),
+    timer = s.timers[key],
+    detail = s.interruptions[key];
+  const prefix = `<section class=step><h3>${esc(t.name)} · Interrupted</h3><p>${esc(units(detail.row))} · ${duration(timer.elapsed)} worked · ${duration(timer.remaining)} remaining</p><small>Check the dish and equipment before deciding. ${detail.interruptible ? "Can be interrupted." : "Requires physical intervention."}</small>`;
+  const finish = btn(
+    "confirmInterrupted",
+    "Confirm completed at interruption",
+    key,
+  );
+  const restart = btn("restartTask", "Restart step", key);
+  if (detail.held) {
+    const teams = Object.entries(detail.teams)
+      .map(([id, team]) =>
+        btn(
+          "resumeWith",
+          (team.join() === detail.row.allocations.Cook.join()
+            ? "Resume with "
+            : "Hand over to ") + team.join(" + "),
+          key + "|" + id,
+          "green",
+        ),
+      )
+      .join("");
+    return (
+      prefix +
+      `<p>Equipment remains reserved. ${teams ? "Confirm supervision to continue the remaining time." : timer.remaining ? "No eligible team or equipment available." : "Confirm completion or restart after checking the dish."}</p><div class="row controls">${teams}${detail.interruptible && timer.remaining ? btn("pauseTask", "Pause and release equipment", key) : ""}${finish}${restart}</div></section>`
+    );
+  }
+  return (
+    prefix +
+    `<label>Remaining minutes <input type=number min="0.016" max=720 step=any value="${timer.remaining / 60}"></label><div class="row controls">${btn("resumeTask", "Confirm remaining time", key)}${restart}${finish}</div></section>`
   );
 }
 export function liveController(d, save, render) {
@@ -276,12 +387,19 @@ export function liveController(d, save, render) {
       d.run.resolution = { ...d.run.pending, state: "superseded" };
       d.run.pending = null;
     }
+    if (action === "accept" && data.continuation) {
+      for (const cook of data.continuation.row.allocations.Cook || [])
+        delete d.run.early[cook];
+    }
     if (event?.kind === "TASK_COMPLETED") {
       const row = old.view.active[event.target];
-      for (const cook of row.allocations.Cook || [])
-        d.run.early[cook] = row.finish;
+      const choice = earlyChoice(row, event.at);
+      if (choice && result.state === "RUNNING")
+        for (const cook of row.allocations.Cook || [])
+          d.run.early[cook] = choice;
     }
-    if (event?.kind === "TASK_STARTED")
+    if (event?.kind === "BREAK_STARTED") delete d.run.early[event.target];
+    if (["TASK_STARTED", "TASK_RESUMED"].includes(event?.kind))
       for (const cook of result.active[event.target].allocations.Cook || [])
         delete d.run.early[cook];
     if (result.state === "COMPLETED") {
@@ -327,7 +445,10 @@ export function liveController(d, save, render) {
   async function review(reason = "manual") {
     const run = d.run,
       s = run.view;
-    const f = await api("sessions/recovery", { snapshot: s.snapshot });
+    const f = await api("sessions/recovery", {
+      snapshot: s.snapshot,
+      request: { split: !!run.agreement?.split },
+    });
     if (run !== d.run) return;
     const tasks = lookup(run.recipes),
       p = f.proposal;
@@ -346,16 +467,26 @@ export function liveController(d, save, render) {
             Infinity,
           ));
     const fast = f.choices.accelerate;
-    const preferred = run.agreement?.split && split ? split : together;
+    const preferred = run.agreement?.split && together ? p : together;
     const baseline = run.agreement?.delay ?? 0;
     const useful =
       early &&
       fast &&
       f.freshness_preserved &&
       fast.metrics.idle === 0 &&
-      preferred.metrics.idle > 0 &&
+      (preferred.metrics.idle > 0 ||
+        Object.values(fast.rows).some(
+          (r) =>
+            r.start === s.now &&
+            !s.active[r.task_id] &&
+            !s.completed[r.task_id] &&
+            preferred.rows[r.task_id].start > s.now,
+        )) &&
       fast.buffers.delay <= preferred.buffers.delay;
-    const selected = useful && !run.agreement?.split ? fast : preferred;
+    const selected =
+      useful && (!run.agreement?.split || fast.request.split)
+        ? fast
+        : preferred;
     const changed = selected && needsDecision(selected, baseline);
     const serviceChoice =
       gain > 0 &&
@@ -412,7 +543,7 @@ export function liveController(d, save, render) {
  ${f.assumptions.length ? "<div class=alert>Conditional estimate. Confirm expired steps before their resources can be reused.</div>" : ""}
  ${
    f.status === "BLOCKED"
-     ? `<div class=alert>Cooking is blocked. Review unavailable equipment and interrupted work.</div>${interrupted.map((k) => `<h3>${esc(tasks.get(k).name)}</h3><p>Only resume if appropriate. Check the dish before choosing.</p><label>Remaining minutes <input type=number min=1 max=720 value="${Math.max(1, Math.ceil(s.timers[k].remaining / 60))}"></label><div class="row controls">${btn("resumeTask", "Confirm remaining time", k)}${btn("restartTask", "Restart step", k)}</div>`).join("")}${continuations.length ? '<h3>Independent steps</h3><div class="row controls">' + continuations.map((c, i) => btn("continueStep", "Start " + tasks.get(c.row.task_id).name, i, "green")).join("") + "</div>" : ""}<div class="row controls">${btn("equipment", "Manage equipment")}${btn("close", "Wait for help", "", "plain")}</div>`
+     ? `<div class=alert>Cooking is blocked. Check cooks, equipment and interrupted work.</div>${interrupted.map((k) => intervention(s, tasks, k)).join("")}${continuations.length ? '<h3>Independent steps</h3><div class="row controls">' + continuations.map((c, i) => btn("continueStep", "Start " + tasks.get(c.row.task_id).name, i, "green")).join("") + "</div>" : ""}<div class="row controls">${btn("equipment", "Manage equipment")}${btn("close", "Wait for help", "", "plain")}</div>`
      : choices
          .map(([name, q]) => {
            let i = options.push(q) - 1;
@@ -514,16 +645,31 @@ export function liveController(d, save, render) {
         await review("expiry");
       return;
     }
+    if (a === "cookState")
+      return act(s.resources.offline.includes(k) ? "restoreUnit" : "fail", k);
+    if (a === "dismissEarly") {
+      delete run.early[k];
+      await save(d);
+      render();
+      return;
+    }
+    if (a === "suggestBreak") {
+      if (!run.early[k]?.saved || cookStatus(s, k) !== "Available") return;
+      breakRevision = s.revision;
+      breakApproval = null;
+      return act("breakMinutes", k + "|saved");
+    }
     if (a === "takeBreak") {
       breakRevision = s.revision;
       breakApproval = null;
       const adding = s.resources.breaks[k];
-      const original = !adding && run.early[k] > now(run);
+      const finish = run.early[k]?.finish ?? run.early[k];
+      const original = !adding && finish > now(run);
       show(
         k + (adding ? " · Extend break" : " · Take a break"),
         `<p>Other timers keep running. We’ll check the serving impact before applying a delay.</p>
  <div class="row controls">${[2, 5, 10].map((m) => btn("breakMinutes", (adding ? "Add " : "") + m + " min", k + "|" + m, "green")).join("")}</div>
- ${original ? btn("breakMinutes", "Until originally scheduled finish · " + clock(run.early[k]), k + "|original") : ""}
+ ${original ? btn("breakMinutes", "Until originally scheduled finish · " + clock(finish), k + "|original") : ""}
  <label>Custom minutes<input id=custom required type=number min=1 max=720 value=5></label>${btn("breakMinutes", adding ? "Add time" : "Start break", k + "|custom", "gold")}`,
       );
       return;
@@ -543,8 +689,10 @@ export function liveController(d, save, render) {
         a === "endBreak"
           ? 0
           : value === "original"
-            ? run.early[cook] - at
-            : 60 * (value === "custom" ? +$("custom").value : +value);
+            ? (run.early[cook]?.finish ?? run.early[cook]) - at
+            : value === "saved"
+              ? run.early[cook].saved
+              : 60 * (value === "custom" ? +$("custom").value : +value);
       if (adding <= at || seconds < 0 || (value === "original" && !seconds))
         throw Error("The break time has passed. Check the kitchen.");
       const kind =
@@ -632,8 +780,9 @@ export function liveController(d, save, render) {
       return;
     }
     if (a === "done") {
-      const early = now(d.run) < s.active[k].finish;
-      await event("TASK_COMPLETED", k);
+      const at = now(run),
+        early = at < s.active[k].finish;
+      await event("TASK_COMPLETED", k, 0, early ? "early" : "", at);
       if (d.run.view.state === "COMPLETED") return;
       if (early || d.run.view.recovery_required)
         return review(early ? "early" : "completed");
@@ -659,19 +808,28 @@ export function liveController(d, save, render) {
             : "EQUIPMENT_RESTORED",
         k,
       );
-    else if (a === "resumeTask" || a === "restartTask") {
+    else if (a === "resumeWith") {
+      const split = k.lastIndexOf("|");
+      await event("TASK_RESUMED", k.slice(0, split), 0, k.slice(split + 1));
+    } else if (["confirmInterrupted", "pauseTask", "restartTask"].includes(a)) {
+      await event(
+        "TASK_RECOVERY",
+        k,
+        0,
+        {
+          confirmInterrupted: "complete",
+          pauseTask: "pause",
+          restartTask: "restart",
+        }[a],
+      );
+    } else if (a === "resumeTask") {
       let input = modal
         .querySelector(
           '[data-act=resumeTask][data-key="' + CSS.escape(k) + '"]',
         )
         .parentElement.previousElementSibling.querySelector("input");
-      if (a === "resumeTask" && !input.reportValidity()) return;
-      await event(
-        "TASK_RECOVERY",
-        k,
-        a === "resumeTask" ? +input.value * 60 : 0,
-        a === "resumeTask" ? "resume" : "restart",
-      );
+      if (!input.reportValidity() || !+input.value) return;
+      await event("TASK_RECOVERY", k, Math.round(+input.value * 60), "resume");
     } else if (["accept", "reject", "continueStep"].includes(a)) {
       let q = a === "accept" ? options[+k] : options.at(-1);
       if (!q || q.revision !== s.revision)
@@ -720,6 +878,11 @@ export function liveController(d, save, render) {
       return;
     } else return;
     modal.close();
+    if (d.run.view.state === "COMPLETED") return;
+    if (a === "pauseTask") {
+      sound.visual("Activity paused. Review changes when ready to continue.");
+      return;
+    }
     if (a === "restoreUnit")
       sound.visual(
         (k.startsWith("Cook-")

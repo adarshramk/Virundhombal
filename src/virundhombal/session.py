@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import replace
+from itertools import combinations
 
 from .buffers import adjust
 from .contracts import (
@@ -77,6 +78,8 @@ class Session:
         self.done = {}
         self.running = {}
         self.interrupted = {}
+        self.held = set()
+        self.break_history = []
         self.segments = []
         self.remaining = {k: t.duration for k, t in self.graph.tasks.items()}
         self.offline = set()
@@ -96,15 +99,65 @@ class Session:
 
     @property
     def resources(self):
+        occupied = {
+            u: key
+            for key, row in self.running.items()
+            for u in row.cook_ids + row.equipment_ids
+        }
+        # A departing cook does not remove a pot from its appliance.
+        for key in self.held:
+            occupied.update(dict.fromkeys(self.interrupted[key].equipment_ids, key))
         return ResourceState(
             tuple(sorted(self.offline)),
             dict(self.breaks),
-            {
-                u: k
-                for k, row in self.running.items()
-                for u in row.cook_ids + row.equipment_ids
-            },
+            occupied,
         )
+
+    def teams(self, key):
+        """Exact teams that can take over immediately on the same equipment."""
+        row = self.interrupted[key]
+        remaining = self.remaining[key]
+        occupied = self.resources.occupied
+
+        def available(u):
+            return (
+                u not in self.offline
+                and u not in self.breaks
+                and occupied.get(u, key) == key
+                and all(
+                    self.now + remaining <= a or self.now >= b
+                    for a, b in self.calendar.get(u, ())
+                )
+            )
+
+        if (
+            key not in self.held
+            or not remaining
+            or not all(map(available, row.equipment_ids))
+        ):
+            return {}
+        free = [u for u in self.units["Cook"] if available(u)]
+        return {
+            ",".join(u.split("-")[1] for u in team): team
+            for team in combinations(free, len(row.cook_ids))
+        }
+
+    def _start_break(self, cook, end):
+        self.breaks[cook] = end
+        self.break_history.append(
+            {
+                "cook": cook,
+                "start": self.now,
+                "duration": end - self.now,
+                "until": end,
+                "end": None,
+            }
+        )
+
+    def _end_break(self, cook):
+        until = self.breaks.pop(cook)
+        interval = next(b for b in reversed(self.break_history) if b["cook"] == cook)
+        interval["end"] = min(self.now, until)
 
     def export(self):
         return dumps(
@@ -204,7 +257,13 @@ class Session:
         return {
             "together": preview(self),
             "split dessert": preview(self, RecoveryRequest(split=True)),
-            "accelerate": preview(self, RecoveryRequest(accelerated=True)),
+            "accelerate": preview(
+                self,
+                RecoveryRequest(
+                    accelerated=True,
+                    split=bool(self.history and self.history[-1][2].split),
+                ),
+            ),
         }
 
     def options(self, key, custom):
@@ -238,7 +297,12 @@ class Session:
             and len({e.at for e in events}) == 1
             and all(
                 e.kind
-                not in ("TASK_STARTED", "CONTINUATION_STARTED", "SCHEDULE_ACCEPTED")
+                not in (
+                    "TASK_STARTED",
+                    "TASK_RESUMED",
+                    "CONTINUATION_STARTED",
+                    "SCHEDULE_ACCEPTED",
+                )
                 for e in events
             ),
             "Expected simultaneous facts",
@@ -276,15 +340,17 @@ class Session:
                 kind in ("SESSION_STARTED", "SESSION_CANCELLED"), "Start session first"
             )
         self.now = e.at
-        self.breaks = {
-            u: end
-            for u, end in self.breaks.items()
-            if end > self.now or (kind == "BREAK_ENDED" and k == u and end == self.now)
-        }
+        for cook, end in list(self.breaks.items()):
+            if end <= self.now and not (
+                kind == "BREAK_ENDED" and k == cook and end == self.now
+            ):
+                self._end_break(cook)
         if kind == "SESSION_CANCELLED":
             self.state = "CANCELLED"
             self.running.clear()
-            self.breaks.clear()
+            for cook in list(self.breaks):
+                self._end_break(cook)
+            self.held.clear()
             return
         if kind == "SESSION_STARTED":
             check(self.state == "PLANNED", "Already started")
@@ -322,7 +388,7 @@ class Session:
                 )
                 self.current = proposal.rows
                 if e.request.cook:
-                    self.breaks[e.request.cook] = e.request.break_until
+                    self._start_break(e.request.cook, e.request.break_until)
                 self.dirty = False
             return
         if kind == "BREAK_EXTENDED":
@@ -331,6 +397,9 @@ class Session:
                 self.breaks[k] + e.seconds <= 172800, "Break outside planning horizon"
             )
             self.breaks[k] += e.seconds
+            next(b for b in reversed(self.break_history) if b["cook"] == k)["until"] = (
+                self.breaks[k]
+            )
             self.dirty = True
             return
         if kind in ("BREAK_STARTED", "BREAK_ENDED"):
@@ -344,11 +413,11 @@ class Session:
                     "Cook cannot take break",
                 )
                 check(self.now + e.seconds <= 172800, "Break outside planning horizon")
-                self.breaks[k] = self.now + e.seconds
+                self._start_break(k, self.now + e.seconds)
                 self.dirty = True
             else:
                 check(k in self.breaks, "No active break")
-                del self.breaks[k]
+                self._end_break(k)
             return
         if kind in (
             "EQUIPMENT_FAILED",
@@ -364,20 +433,59 @@ class Session:
             if kind in ("EQUIPMENT_RESTORED", "COOK_AVAILABLE"):
                 check(k in self.offline, "Already available")
                 self.offline.remove(k)
+                if kind == "COOK_AVAILABLE":
+                    self.dirty = True
             else:
                 check(k not in self.offline, "Already unavailable")
+                if k in self.breaks:
+                    self._end_break(k)
                 self.offline.add(k)
                 self.dirty = True
                 key = self.resources.occupied.get(k)
-                if key:
+                if key in self.running:
+                    if kind == "COOK_UNAVAILABLE":
+                        self.held.add(key)
                     row = self.running.pop(key)
                     self.remaining[key] = max(0, row.finish - self.now)
                     self.interrupted[key] = replace(row, finish=self.now)
                     self.segments.append(self.interrupted[key])
             return
         check(k in self.graph.tasks, "Unknown task")
+        if kind == "TASK_RESUMED":
+            check(k in self.held, "Expected an interrupted supervised activity")
+            team = self.teams(k).get(e.choice)
+            check(team is not None, "The selected team or equipment is unavailable")
+            prior = self.interrupted.pop(k)
+            self.held.remove(k)
+            self.running[k] = replace(
+                prior,
+                start=self.now,
+                finish=self.now + self.remaining[k],
+                allocations={**prior.allocations, "Cook": team},
+            )
+            self.dirty = True
+            return
         if kind == "TASK_RECOVERY":
             check(k in self.interrupted, "No interrupted work")
+            if e.choice == "complete":
+                row = self.interrupted.pop(k)
+                self.held.discard(k)
+                self.segments.remove(row)
+                self.expected_at_completion[k] = row.finish + self.remaining[k]
+                self.done[k] = row
+                self.remaining[k] = 0
+                self.dirty = True
+                self._finish_if_done()
+                return
+            if e.choice == "pause":
+                check(
+                    k in self.held
+                    and self.graph.tasks[k].interruptible
+                    and self.remaining[k] > 0,
+                    "Cannot pause this task",
+                )
+                self.held.remove(k)
+                return
             check(
                 e.choice in ("resume", "restart", "wait", "manual"),
                 "Invalid intervention",
@@ -389,6 +497,7 @@ class Session:
             self.remaining[k] = (
                 e.seconds if e.choice == "resume" else self.graph.tasks[k].duration
             )
+            self.held.discard(k)
             del self.interrupted[k]
             self.dirty = True
             return
@@ -443,7 +552,12 @@ class Session:
             self.remaining[k] = 0
             if self.now > self.current[k].finish:
                 self.dirty = True
-            if len(self.done) == len(self.current):
-                self.state = "COMPLETED"
+            self._finish_if_done()
         else:
             raise ValueError("Unknown event")
+
+    def _finish_if_done(self):
+        if len(self.done) == len(self.current):
+            self.state = "COMPLETED"
+            for cook in list(self.breaks):
+                self._end_break(cook)

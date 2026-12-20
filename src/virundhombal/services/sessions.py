@@ -160,6 +160,16 @@ def describe(s, plan, previous=0):
         ],
         "timers": timers,
         "resources": s.resources,
+        "break_history": s.break_history,
+        "interruptions": {
+            k: {
+                "row": row,
+                "held": k in s.held,
+                "teams": s.teams(k),
+                "interruptible": s.graph.tasks[k].interruptible,
+            }
+            for k, row in s.interrupted.items()
+        },
         "deadline": s.deadline,
         "expected_completion": end,
         "buffer": budget(s, end, dishes) if end is not None else None,
