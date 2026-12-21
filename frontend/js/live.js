@@ -13,7 +13,7 @@ import {
   api,
   uid,
 } from "./common.js";
-import { hues } from "./art.js";
+import { art, hues } from "./art.js";
 import {
   now,
   serviceClock,
@@ -144,22 +144,183 @@ if(!row&&!end)return "";
       .join("")
   );
 }
+// Keep the finish page self-contained so it also works with the static build list.
+const feastStyles = `
+.vFeast.finish{background:transparent;padding:0;border-radius:0}
+.vFeast{--paper:#fff;--soft:#e7f3e8;--green:#226647;--muted:#61746b;max-width:1090px;margin:auto;text-align:center;line-height:normal;overflow-wrap:anywhere}
+.night .vFeast.finish{background:transparent;padding:0;border-radius:0}
+.vFeast{--paper:#1c342d;--soft:#284e3e;--green:#a5e5b7;--muted:#bfd1c5;color:#fff6de}
+.vFeast .vfLabel{letter-spacing:.15em;text-transform:uppercase;font-size:11px;font-weight:750;color:var(--green)}
+.vFeast h1{font-size:clamp(36px,4.4vw,58px);margin:8px 0;outline:none}
+.vFeast .vfCards{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));margin:clamp(18px,3.6vh,40px) auto 18px;gap:18px}
+.vFeast .vfCards[data-size="1"]{max-width:410px}
+.vFeast .vfCards[data-size="2"]{max-width:770px}
+.vFeast article,.vFeast .vfStats{border:1px solid var(--line);border-radius:20px;background:var(--paper);overflow:hidden;box-shadow:0 6px 18px #382d1306}
+.vFeast article{padding-bottom:20px;display:flex;align-items:center;flex-direction:column}
+.vFeast .art{cursor:default;width:100%;background:var(--t);height:clamp(132px,23vh,240px)}
+.vFeast .art svg{height:clamp(120px,21vh,220px);max-width:100%;filter:drop-shadow(0 7px 5px #3b270f22)}
+.vFeast article h2{margin:16px 10px 6px;font-size:clamp(21px,2.15vw,29px);max-width:95%}
+.vFeast .vfCaption,.vFeast article p,.vFeast .vfStats p{color:var(--muted);margin:0}
+.vFeast article p{font-size:14px;padding-bottom:15px}
+.vFeast article b{border-radius:30px;margin-top:auto;padding:6px 16px;font-size:14px;background:var(--soft);color:var(--green)}
+.vFeast article.vfPending b{background:var(--line);color:inherit;animation:none;max-width:94%}
+.vFeast .vfStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:20px 0}
+.vFeast .vfStats div{padding:0 6px}
+.vFeast .vfStats div+div{border-left:1px solid var(--line)}
+.vFeast .vfStats strong{display:block;font: bold 27px Georgia,serif;letter-spacing:-.035em;margin-bottom:4px}
+.vFeast .vfStats p{font-size:13px}
+.vFeast .vfTrack{height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:18px}
+.vFeast .vfTrack i{display:block;height:100%;background:#429569;transition:width .5s}
+.vFeast .vfActions{justify-content:center;margin:20px 0;gap:10px}
+.vFeast .vfActions button{font-size:14px;padding:9px 14px}
+.vFeast .vfLog{text-align:left;line-height:1.5}
+.vFeast .vfLog[hidden]{display:none}
+.vFeast .vfRain{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:12}
+.vFeast .vfRain i{position:absolute;top:-20px;animation:vfFall 2.3s ease-in forwards;width:8px;height:14px;border-radius:3px}
+@keyframes vfFall{to{transform:translate(40px,110vh) rotate(640deg)}}
+@keyframes vfPop{from{opacity:.1;transform:translateY(7px) scale(.95)}}
+@media(prefers-reduced-motion:no-preference){
+ .vFeast h1,.vFeast article b{animation:vfPop .48s ease-out}
+}
+@media(max-width:760px){
+ .vFeast .vfCards{grid-template-columns:minmax(0,1fr);gap:10px}
+ .vFeast article{display:grid;grid-template-columns:100px minmax(0,1fr);text-align:left;padding:0 6px 0 0;column-gap:13px}
+ .vFeast .art{grid-row:1/4;height:100%;min-height:120px}
+ .vFeast .art svg{width:98px;height:100px}
+ .vFeast article h2{margin:10px 0 0;font-size:19px}
+ .vFeast article p{padding:3px 0;font-size:13px}
+ .vFeast article b{justify-self:start;margin:0 0 8px;font-size:12px;padding:6px 10px}
+ .vFeast .vfStats{grid-template-columns:1fr 1fr;row-gap:16px}
+ .vFeast .vfStats div:nth-child(3){border:0}
+ .vFeast .vfStats strong{font-size:23px}
+}`;
+
+function feastScreen(run) {
+  const s = run.view;
+  const clock = t => serviceClock(run, t);
+  const tasks = lookup(run.recipes);
+  const n = run.recipes.length;
+  const cooks = s.snapshot.plan.inputs.kitchen.cooks;
+  const delay = s.buffer?.delay ?? Math.max(0, s.now - s.deadline);
+  const subject = n === 1 ? "Your dish is" : n === 3 ? "All three dishes are" : `All ${n} dishes are`;
+  const caption = subject + (delay ? " ready to serve." : " ready to serve, right on time.");
+  const cards = run.recipes.map(r => {
+    const steps = r.steps.map(t => s.completed[r.id + "/" + t.id]).filter(Boolean);
+    const finish = s.dishes[r.id]?.ready ?? Math.max(...steps.map(t => t.finish));
+    const illustration = run.illustrations?.[r.id] ?? r.illustration ?? r.id;
+    return `<article data-finished="${esc(finish)}">
+      ${art(illustration)}
+      <h2>${esc(r.name)}</h2>
+      <p>${steps.length} of ${r.steps.length} ${r.steps.length === 1 ? "step" : "steps"} complete</p>
+      <b>✓ Ready · ${esc(clock(finish))}</b>
+    </article>`;
+  }).join("");
+  const stat = (value, label) =>
+    `<div><strong>${esc(value)}</strong><p>${esc(label)}</p></div>`;
+  const log = Object.values(s.completed).sort((a,b) => a.finish - b.finish).map(row => {
+    const t = tasks.get(row.task_id);
+    return line(t.dish + " · " + t.name, clock(row.finish));
+  }).join("");
+  return `<style>${feastStyles}</style>
+    <section class="vFeast finish" aria-labelledby="vfTitle">
+      <small class="vfLabel">Live kitchen · Complete</small>
+      <div aria-live="polite"><h1 id="vfTitle" tabindex="-1">Your feast is ready!</h1>
+      <p class="vfCaption">${esc(caption)}</p></div>
+      <div class="vfCards" data-size="${n}" style="--cols:${n === 4 ? 2 : Math.min(n,3)}">${cards}</div>
+      <div class="vfTrack" aria-hidden="true"><i style="width:100%"></i></div>
+      <div class="vfStats">
+        ${stat(count(s) + " / " + tasks.size, "Steps completed")}
+        ${stat(cooks + (cooks === 1 ? " cook" : " cooks"), cooks === 1 ? "Cooking solo" : "Working together")}
+        ${stat(clock(s.deadline), "Planned serving time")}
+        ${stat(delay ? duration(delay).trim() + " late" : "On time", delay ? "Serving delay" : "No serving delay")}
+      </div>
+      <div class="row vfActions">
+        ${btn("feastReplay","↻ Replay")}
+        <button type="button" data-act="feastDetails" aria-expanded="false" aria-controls="vfLog">Meal summary</button>
+        ${btn("finish","Return to cookbook","","green")}
+      </div>
+      <div id="vfLog" class="vfLog" hidden>${completion(run)}
+        <div id="activities" class="box"><h3>Completed steps</h3>${log}</div>
+      </div>
+    </section>`;
+}
+
+// Replay the recorded last steps locally, without changing any session facts.
+function replayFeast(run, root) {
+  if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const button = root.querySelector('[data-act="feastReplay"]');
+  if (button.disabled) return;
+  button.disabled = true;
+  root.querySelector(".vfRain")?.remove();
+  const cards = [...root.querySelectorAll("article")];
+  const order = cards.map((card, i) => {
+    const r = run.recipes[i];
+    const last = r.steps.reduce((a,b) =>
+      run.view.completed[r.id + "/" + a.id].finish > run.view.completed[r.id + "/" + b.id].finish ? a : b);
+    const badge = card.querySelector("b"), steps = card.querySelector("p");
+    const ready = badge.textContent, label = steps.textContent;
+    badge.textContent = last.name;
+    steps.textContent = label.replace(/^\d+/, String(r.steps.length - 1));
+    card.classList.add("vfPending");
+    return { at: Number(card.dataset.finished), reveal() {
+      card.classList.remove("vfPending");
+      badge.textContent = ready;
+      steps.textContent = label;
+    }};
+  }).sort((a,b) => a.at - b.at);
+  const title = root.querySelector("h1"), caption = root.querySelector(".vfCaption");
+  const progress = root.querySelector(".vfStats strong"), track = root.querySelector(".vfTrack i");
+  const original = caption.textContent, total = count(run.view);
+  const label = root.querySelector(".vfLabel");
+  label.textContent = "Live kitchen · Replay";
+  title.textContent = "Finishing up";
+  function frame(n) {
+    if (!root.isConnected) return;
+    if (n) order[n-1].reveal();
+    const done = total - order.length + n;
+    progress.textContent = done + " / " + total;
+    track.style.width = (100 * done / total) + "%";
+    if (n === order.length) {
+      title.textContent = "Your feast is ready!";
+      label.textContent = "Live kitchen · Complete";
+      caption.textContent = original;
+      button.disabled = false;
+      celebrate(root);
+      return;
+    }
+    caption.textContent = n + " of " + order.length + " ready · Serving at " +
+      serviceClock(run, run.view.deadline);
+    setTimeout(() => frame(n+1), Math.min(1700, 6000 / order.length));
+  }
+  frame(0);
+}
+
+function celebrate(root) {
+  if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  root.querySelector(".vfRain")?.remove();
+  const rain = document.createElement("div");
+  rain.className = "vfRain";
+  rain.setAttribute("aria-hidden","true");
+  const colors = ["#e9ad35","#589d70","#cb6944"];
+  for (let i = 0; i < 54; i++) {
+    const piece = document.createElement("i");
+    piece.style.left = Math.random()*98 + "%";
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = (Math.random()*650) + "ms";
+    rain.append(piece);
+  }
+  root.append(rain);
+  setTimeout(() => rain.remove(), 3100);
+}
+
 export function liveScreen(run) {
+  if (run.view.state === "COMPLETED") return feastScreen(run);
   const clock = (value) => serviceClock(run, value);
   const s = run.view,
     tasks = lookup(run.recipes),
-    complete = s.state === "COMPLETED",
     paused = s.state === "PAUSED",
     n = count(s),
     total = tasks.size;
-  const finish = complete ? s.now : s.expected_completion;
-  const margin = complete ? s.deadline - finish : 0;
-  const outcome = !complete
-    ? ""
-    : margin === 0
-      ? "All dishes ready on time."
-      : "All dishes ready " + duration(Math.abs(margin)).trim() +
-        (margin > 0 ? " before serving time." : " after the planned serving time.");
   const brief = (r, when) => {
     let t = tasks.get(r.task_id);
     return line(t.dish + " · " + t.name, when);
@@ -167,17 +328,17 @@ export function liveScreen(run) {
   return (
     hero(
       "03 &nbsp; / &nbsp; Live kitchen",
-      complete ? "Feast complete!" : "Cooking together",
-      outcome,
+      "Cooking together",
+      "",
       btn("book", "← My cookbook"),
     ) +
     `
- <div class=split><section><div class="box stage">${complete ? "" : controls(run)}<div class=spread><div><small>Kitchen clock</small><h2 id=clock></h2></div><div class=right><b>${n} / ${total} complete</b><br><small>${paused ? "Paused" : complete ? "Finished" : "Running"}</small></div></div>
+ <div class=split><section><div class="box stage">${controls(run)}<div class=spread><div><small>Kitchen clock</small><h2 id=clock></h2></div><div class=right><b>${n} / ${total} complete</b><br><small>${paused ? "Paused" : "Running"}</small></div></div>
  <div class=track><i style="width:${(100 * n) / total}%"></i></div>
  <small class=compactForecast>Estimated finish · ${clock(s.expected_completion)} · ${duration(s.buffer?.remaining)} buffer</small>
- <div class=row>${complete ? btn("finish", "Return to cookbook", "", "green") : btn("pause", paused ? "Resume cooking" : "Pause kitchen") + (paused ? "" : btn("equipment", "Report equipment issue"))}${complete ? "" : btn("discard", "End session", "", "plain")}</div><small id=liveAlert role=status></small></div>
- ${!complete && s.revision + incoming(s).length * 4 + Object.keys(s.active).length * 2 >= 250 ? `<div class=alert>Long session · ${256 - s.revision} history entries remain. Download a handover with confirmed work, active timers and remaining instructions. If you reach the limit, finish from the checklist and retain this session for reference. ${btn("handover", "Download checklist")}</div>` : ""}
- ${complete ? completion(run) : "<h2>Happening now</h2>"}
+ <div class=row>${btn("pause", paused ? "Resume cooking" : "Pause kitchen") + (paused ? "" : btn("equipment", "Report equipment issue"))}${btn("discard", "End session", "", "plain")}</div><small id=liveAlert role=status></small></div>
+ ${s.revision + incoming(s).length * 4 + Object.keys(s.active).length * 2 >= 250 ? `<div class=alert>Long session · ${256 - s.revision} history entries remain. Download a handover with confirmed work, active timers and remaining instructions. If you reach the limit, finish from the checklist and retain this session for reference. ${btn("handover", "Download checklist")}</div>` : ""}
+ <h2>Happening now</h2>
  ${s.recovery_required ? `<div class=alert>${run.resolution?.state === "rejected" ? "Changes declined. Revisit the schedule when ready." : "Review your schedule before starting new work."} ` + (paused ? "Resume to review." : btn("recover", "Review changes")) + "</div>" : ""}
  ${paused ? "<div class=alert>Timers paused. Physical cooking equipment keeps running independently.</div>" : ""}<div id=late class=alert hidden>Waiting for confirmation. These resources are still reserved. The forecast is conditional.</div>
  ${Object.values(s.active)
@@ -190,9 +351,7 @@ export function liveScreen(run) {
    })
    .join("")}
  ${
-   complete
-     ? ""
-     : kitchenCards(run, tasks) +
+   kitchenCards(run, tasks) +
        `<div class="box controls"><h3>Coming up</h3>${
          incoming(s)
            .map((r) =>
@@ -208,9 +367,9 @@ export function liveScreen(run) {
            .join("") || "<p>No more steps to start.</p>"
        }</div>`
  }</section>
- <aside><div class="box dark"><div class=label>${complete ? "Meal finished" : "Serving forecast"} · ${clock(s.deadline)} target</div><h2>${clock(finish)}</h2><p id=remaining></p>${line("Buffer remaining", duration(s.buffer?.remaining))}${line(complete ? "Serving delay" : "Estimated delay", duration(s.buffer?.delay))}
+ <aside><div class="box dark"><div class=label>Serving forecast · ${clock(s.deadline)} target</div><h2>${clock(s.expected_completion)}</h2><p id=remaining></p>${line("Buffer remaining", duration(s.buffer?.remaining))}${line("Estimated delay", duration(s.buffer?.delay))}
  ${run.recipes.map((r) => line(r.name, clock(s.dishes[r.id]?.ready))).join("")}
- <small>${complete ? "Actual dish finish times" : s.forecast === "BLOCKED" ? "Blocked · intervention needed" : s.forecast === "CONDITIONAL" ? "Conditional on confirmation" : "Estimated from your current plan"}</small></div>
+ <small>${s.forecast === "BLOCKED" ? "Blocked · intervention needed" : s.forecast === "CONDITIONAL" ? "Conditional on confirmation" : "Estimated from your current plan"}</small></div>
  <div class=box><h3>Kitchen resources</h3>${cookList(run, tasks)}${Object.entries(
    s.resources.occupied,
  )
@@ -235,17 +394,11 @@ export function liveScreen(run) {
   );
 }
 export function tick(run) {
-  if (!$("clock")) return;
+  if (run.view.state === "COMPLETED" || !$("clock")) return;
   const clock = (value) => serviceClock(run, value);
   const time = now(run),
     s = run.view;
   $("clock").textContent = wallLabel(run.origin, time, run.zone);
-  if (s.state === "COMPLETED") {
-    $("remaining").textContent = "Complete";
-    document.querySelector(".compactForecast").textContent =
-      "Finished · " + clock(s.now) + " · Target " + clock(s.deadline);
-    return;
-  }
   for (const el of document.querySelectorAll("[data-until]"))
     el.textContent = countdown(+el.dataset.until - time);
   for (const el of document.querySelectorAll("[data-opportunity]")) {
@@ -432,9 +585,9 @@ export function liveController(d, save, render) {
     await save(d);
     render();
     if (result.state === "COMPLETED" && old.view.state !== "COMPLETED") {
-      const title = document.querySelector(".hero h1");
+      const title = document.querySelector("#vfTitle");
       if (title) {
-        title.tabIndex = -1;
+        celebrate(title.closest(".vFeast"));
         title.focus({ preventScroll: true });
         window.scrollTo(0, 0);
       }
@@ -639,6 +792,18 @@ export function liveController(d, save, render) {
       );
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      return;
+    }
+    if (a === "feastReplay" && s.state === "COMPLETED") {
+      return replayFeast(run, document.querySelector(".vFeast"));
+    }
+    if (a === "feastDetails" && s.state === "COMPLETED") {
+      const log = $("vfLog");
+      log.hidden = !log.hidden;
+      const button = document.querySelector('[data-act="feastDetails"]');
+      button.setAttribute("aria-expanded", String(!log.hidden));
+      button.textContent = log.hidden ? "Meal summary" : "Hide summary";
+      if (!log.hidden) button.scrollIntoView({ block: "start" });
       return;
     }
     if (a === "reviewSteps")
@@ -932,6 +1097,9 @@ if(a==="activity"||a==="stopActivity"){
       origin,
       zone,
       recipes: structuredClone(recipes),
+      illustrations: Object.fromEntries((d.custom ?? [])
+        .filter(entry => recipes.some(r => r.id === entry.recipe.id))
+        .map(entry => [entry.recipe.id, entry.illustration])),
       alerts: {},
       early: {},
       view,
