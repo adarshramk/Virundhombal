@@ -146,11 +146,10 @@ if(!row&&!end)return "";
 }
 // Keep the finish page self-contained so it also works with the static build list.
 const feastStyles = `
-.vFeast.finish{background:transparent;padding:0;border-radius:0}
-.vFeast{--paper:#fff;--soft:#e7f3e8;--green:#226647;--muted:#61746b;max-width:1090px;margin:auto;text-align:center;line-height:normal;overflow-wrap:anywhere}
-.night .vFeast.finish{background:transparent;padding:0;border-radius:0}
-.vFeast{--paper:#1c342d;--soft:#284e3e;--green:#a5e5b7;--muted:#bfd1c5;color:#fff6de}
-.vFeast .vfLabel{letter-spacing:.15em;text-transform:uppercase;font-size:11px;font-weight:750;color:var(--green)}
+.vFeast.finish{--ink:#164e3b;--paper:#fff;--soft:#e7f3e8;color:var(--ink);background:transparent;padding:0;border-radius:0;max-width:1090px;margin:auto;text-align:center;line-height:normal;overflow-wrap:anywhere}
+body.night .vFeast.finish{--ink:#fff;--paper:#1c342d;--soft:#284e3e}
+.vFeast :is(h1,.vfLabel,.vfCaption),.vFeast article :is(h2,p,b),.vFeast .vfStats :is(strong,p){color:var(--ink)}
+.vFeast .vfLabel{letter-spacing:.15em;text-transform:uppercase;font-size:11px;font-weight:750}
 .vFeast h1{font-size:clamp(36px,4.4vw,58px);margin:8px 0;outline:none}
 .vFeast .vfCards{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));margin:clamp(18px,3.6vh,40px) auto 18px;gap:18px}
 .vFeast .vfCards[data-size="1"]{max-width:410px}
@@ -160,10 +159,10 @@ const feastStyles = `
 .vFeast .art{cursor:default;width:100%;background:var(--t);height:clamp(132px,23vh,240px)}
 .vFeast .art svg{height:clamp(120px,21vh,220px);max-width:100%;filter:drop-shadow(0 7px 5px #3b270f22)}
 .vFeast article h2{margin:16px 10px 6px;font-size:clamp(21px,2.15vw,29px);max-width:95%}
-.vFeast .vfCaption,.vFeast article p,.vFeast .vfStats p{color:var(--muted);margin:0}
+.vFeast .vfCaption,.vFeast article p,.vFeast .vfStats p{margin:0}
 .vFeast article p{font-size:14px;padding-bottom:15px}
-.vFeast article b{border-radius:30px;margin-top:auto;padding:6px 16px;font-size:14px;background:var(--soft);color:var(--green)}
-.vFeast article.vfPending b{background:var(--line);color:inherit;animation:none;max-width:94%}
+.vFeast article b{border-radius:30px;margin-top:auto;padding:6px 16px;font-size:14px;background:var(--soft)}
+.vFeast article.vfPending b{background:var(--line);animation:none;max-width:94%}
 .vFeast .vfStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:20px 0}
 .vFeast .vfStats div{padding:0 6px}
 .vFeast .vfStats div+div{border-left:1px solid var(--line)}
