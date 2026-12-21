@@ -34,9 +34,15 @@ const incoming = (s) =>
   rows(s).filter((r) => !s.completed[r.task_id] && !s.active[r.task_id]);
 const count = (s) => Object.keys(s.completed).length;
 const activities={break:["Take a break","On break","Relax until your next task.","End break"],cleanup:["Quick cleanup","Cleaning","Clean utensils and your workspace.","Finish cleanup"],organise:["Get organised","Getting organised","Gather ingredients or utensils for your next task.","Finish organising"]};
+function hasNextTask(s, cook, key) {
+  return s.state === "RUNNING" && incoming(s).some((row) =>
+    (!key || row.task_id === key) && row.allocations.Cook?.includes(cook)
+  );
+}
 function popup(run,cook){
-const slot=run.early[cook];
-if(!slot||slot.until<=now(run))return;
+  const slot = run.early[cook];
+  if (!slot?.next || run.view.recovery_required ||
+      !hasNextTask(run.view, cook, slot.next) || slot.until <= now(run)) return;
 const tasks=lookup(run.recipes),t=tasks.get(slot.task),next=tasks.get(slot.next);
 show("You’ve finished early!",`<div data-choice="${cook}"><p>${cook} · ${esc(t.dish)} · ${esc(t.name)} completed</p><h3>You have ${duration(slot.until-now(run)).trim()} available.</h3><p>How would you like to use this time?</p>
 ${Object.entries(activities).map(([key,[label,,hint]])=>`<div class="line spread wrap">${btn("activity",label,cook+"|"+key,key==="break"?"green":"")}<small>${hint}</small></div>`).join("")}
@@ -146,6 +152,14 @@ export function liveScreen(run) {
     paused = s.state === "PAUSED",
     n = count(s),
     total = tasks.size;
+  const finish = complete ? s.now : s.expected_completion;
+  const margin = complete ? s.deadline - finish : 0;
+  const outcome = !complete
+    ? ""
+    : margin === 0
+      ? "All dishes ready on time."
+      : "All dishes ready " + duration(Math.abs(margin)).trim() +
+        (margin > 0 ? " before serving time." : " after the planned serving time.");
   const brief = (r, when) => {
     let t = tasks.get(r.task_id);
     return line(t.dish + " · " + t.name, when);
@@ -154,7 +168,7 @@ export function liveScreen(run) {
     hero(
       "03 &nbsp; / &nbsp; Live kitchen",
       complete ? "Feast complete!" : "Cooking together",
-      "",
+      outcome,
       btn("book", "← My cookbook"),
     ) +
     `
@@ -194,9 +208,9 @@ export function liveScreen(run) {
            .join("") || "<p>No more steps to start.</p>"
        }</div>`
  }</section>
- <aside><div class="box dark"><div class=label>Serving forecast · ${clock(s.deadline)} target</div><h2>${clock(s.expected_completion)}</h2><p id=remaining></p>${line("Buffer remaining", duration(s.buffer?.remaining))}${line("Estimated delay", duration(s.buffer?.delay))}
+ <aside><div class="box dark"><div class=label>${complete ? "Meal finished" : "Serving forecast"} · ${clock(s.deadline)} target</div><h2>${clock(finish)}</h2><p id=remaining></p>${line("Buffer remaining", duration(s.buffer?.remaining))}${line(complete ? "Serving delay" : "Estimated delay", duration(s.buffer?.delay))}
  ${run.recipes.map((r) => line(r.name, clock(s.dishes[r.id]?.ready))).join("")}
- <small>${s.forecast === "BLOCKED" ? "Blocked · intervention needed" : s.forecast === "CONDITIONAL" ? "Conditional on confirmation" : "Estimated from your current plan"}</small></div>
+ <small>${complete ? "Actual dish finish times" : s.forecast === "BLOCKED" ? "Blocked · intervention needed" : s.forecast === "CONDITIONAL" ? "Conditional on confirmation" : "Estimated from your current plan"}</small></div>
  <div class=box><h3>Kitchen resources</h3>${cookList(run, tasks)}${Object.entries(
    s.resources.occupied,
  )
@@ -226,6 +240,12 @@ export function tick(run) {
   const time = now(run),
     s = run.view;
   $("clock").textContent = wallLabel(run.origin, time, run.zone);
+  if (s.state === "COMPLETED") {
+    $("remaining").textContent = "Complete";
+    document.querySelector(".compactForecast").textContent =
+      "Finished · " + clock(s.now) + " · Target " + clock(s.deadline);
+    return;
+  }
   for (const el of document.querySelectorAll("[data-until]"))
     el.textContent = countdown(+el.dataset.until - time);
   for (const el of document.querySelectorAll("[data-opportunity]")) {
@@ -272,9 +292,7 @@ export function tick(run) {
         ? duration(s.buffer.remaining).trim() + " of buffer remaining."
         : "Forecast pending.";
   $("remaining").textContent =
-    s.state === "COMPLETED"
-      ? "Complete"
-      : s.expected_completion == null
+    s.expected_completion == null
         ? "Recovery needed"
         : countdown(s.expected_completion - time) +
           " remaining" +
@@ -388,24 +406,44 @@ export function liveController(d, save, render) {
       d.run.resolution = { ...d.run.pending, state: "superseded" };
       d.run.pending = null;
     }
-const prompts=[];
-if(event?.kind==="TASK_COMPLETED" && result.state==="RUNNING"){
-const row=old.view.active[event.target],choice=earlyChoice(row,event.at);
-if(choice)for(const cook of row.allocations.Cook??[]){
- d.run.early[cook]={...choice};prompts.push(cook);
-}
-}
-reconcile(d.run,result.now);
-for(const cook of prompts){const slot=d.run.early[cook];if(slot)slot.savedGap=slot.until-result.now;}
+    const prompts = [];
+    if (event?.kind === "TASK_COMPLETED" && result.state === "RUNNING") {
+      const row = old.view.active[event.target];
+      const choice = earlyChoice(row, event.at);
+      if (choice) {
+        for (const cook of row.allocations.Cook ?? []) {
+          if (!hasNextTask(result, cook)) continue;
+          d.run.early[cook] = { ...choice };
+          prompts.push(cook);
+        }
+      }
+    }
+    // Finalise any existing activity before recording the meal summary.
+    reconcile(d.run, result.now);
+    for (const cook of prompts) {
+      const slot = d.run.early[cook];
+      if (slot) slot.savedGap = slot.until - result.now;
+    }
     if (result.state === "COMPLETED") {
+      if (modal.open && modal.querySelector("[data-choice]")) modal.close();
       d.recent = recordHistory(d.recent, d.run);
       sound.play("complete");
     } else if (result.state === "PAUSED") sound.silence();
     await save(d);
     render();
-const first=prompts.find(c=>d.run.early[c]?.until-now(d.run)>=60);
-if(first&&!result.recovery_required)popup(d.run,first);
-return result;
+    if (result.state === "COMPLETED" && old.view.state !== "COMPLETED") {
+      const title = document.querySelector(".hero h1");
+      if (title) {
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+      }
+    }
+    if (result.state === "RUNNING" && !result.recovery_required) {
+      const first = prompts.find(c => d.run.early[c]?.until - now(d.run) >= 60);
+      if (first) popup(d.run, first);
+    }
+    return result;
   }
   async function event(
     kind,
